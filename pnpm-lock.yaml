@@ -1212,6 +1212,67 @@ importers:
         specifier: ^3.1.1
         version: 3.2.7(@types/node@24.19.4)(jiti@2.6.1)(supports-color@7.2.0)(tsx@4.23.15)
 
+  tools/parikshahub_scenarios:
+    dependencies:
+      '@parikshahub/clock':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/clock
+      '@parikshahub/crypto':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/crypto
+      '@parikshahub/events':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/events
+      '@parikshahub/marks':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/marks
+      '@parikshahub/parikshahub_admitcard_svc':
+        specifier: workspace:*
+        version: link:../../services/parikshahub_admitcard_svc
+      '@parikshahub/parikshahub_allocation_svc':
+        specifier: workspace:*
+        version: link:../../services/parikshahub_allocation_svc
+      '@parikshahub/parikshahub_answerkey_svc':
+        specifier: workspace:*
+        version: link:../../services/parikshahub_answerkey_svc
+      '@parikshahub/parikshahub_control_svc':
+        specifier: workspace:*
+        version: link:../../services/parikshahub_control_svc
+      '@parikshahub/parikshahub_merit_svc':
+        specifier: workspace:*
+        version: link:../../services/parikshahub_merit_svc
+      '@parikshahub/parikshahub_payments_svc':
+        specifier: workspace:*
+        version: link:../../services/parikshahub_payments_svc
+      '@parikshahub/parikshahub_query_svc':
+        specifier: workspace:*
+        version: link:../../services/parikshahub_query_svc
+      '@parikshahub/parikshahub_registration_svc':
+        specifier: workspace:*
+        version: link:../../services/parikshahub_registration_svc
+      '@parikshahub/parikshahub_results_svc':
+        specifier: workspace:*
+        version: link:../../services/parikshahub_results_svc
+      '@parikshahub/parikshahub_scanning_svc':
+        specifier: workspace:*
+        version: link:../../services/parikshahub_scanning_svc
+      '@parikshahub/parikshahub_scoring_svc':
+        specifier: workspace:*
+        version: link:../../services/parikshahub_scoring_svc
+      '@parikshahub/parikshahub_sim_hub_svc':
+        specifier: workspace:*
+        version: link:../../simulators/parikshahub_sim_hub_svc
+      '@parikshahub/parikshahub_sim_payment_svc':
+        specifier: workspace:*
+        version: link:../../simulators/parikshahub_sim_payment_svc
+      '@parikshahub/testkit':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/testkit
+    devDependencies:
+      vitest:
+        specifier: ^3.1.1
+        version: 3.2.7(@types/node@24.19.4)(jiti@2.6.1)(supports-color@7.2.0)(tsx@4.23.15)
+
 packages:
 
   '@ampproject/remapping@2.3.0':

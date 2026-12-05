@@ -860,8 +860,11 @@ docs/
 - [ ] **TST-02** [P0] Integration tests against real Postgres/Redis/RabbitMQ/MinIO from compose (not mocks)
 - [ ] **TST-03** [P1] Contract tests: REST DTOs and event payloads vs `@parikshahub/contracts`; consumer-driven checks per consumer
 - [ ] **TST-04** [P0] **Scenario runner** `tools/parikshahub_scenarios`: `docker compose run --rm scenarios run <id|all> --seed <n> [--scale small|medium|large] [--target <url>]`
+  > PARTIAL: Implemented CLI & in-process runner + `--target` HTTP smoke check (`node tools/parikshahub_scenarios/dist/cli.js run all --seed 42 --scale small`); Compose `scenarios` service wiring pending.
 - [ ] **TST-05** [P0] Runner phases: arrange (isolated exam cycle + seed) → act (drive APIs, inject faults, kill containers) → wait (convergence with timeouts, virtual clock) → assert (scenario checks **plus all INV-1…10**) → report (human + JSON, non-zero exit on failure)
+  > PARTIAL: Arrange/act/wait/assert/report phases + human/JSON reporting verified in Vitest & CLI; full container-kill & distributed Compose INV-09 check pending.
 - [ ] **TST-06** [P0] **Repeatable from a seed**: same seed ⇒ same data, same fault schedule, same verdict; seed printed on every run
+  > PARTIAL: Seeded Mulberry32 PRNG determinism verified across repeated CLI/Vitest runs; Compose end-to-end verification pending.
 - [ ] **TST-07** [P1] Runner can target the **live public deployment** on demand (read-only safe checks + isolated cycle)
 - [ ] **TST-08** [P1] Runner extensibility: declarative scenario definitions so reviewers' own scenarios can be added without code changes to the runner core
 - [ ] **TST-09** [P1] Invariant checker library: each INV is checked both through the service's `/internal/invariants` and through black-box public/department APIs
@@ -873,21 +876,29 @@ docs/
 ### 29a. Scenario acceptance (each: implemented · automated test · runnable via runner · runnable against live)
 
 - [ ] **SC-01** [P0] **Payment**: gateway times out → client retries safely → success callback arrives twice, one an hour late (virtual clock) → exactly one settlement, one ledger credit, no second charge at the gateway sim
+  > PARTIAL: Verified in `payments.test.ts` & scenario runner (`--seed 42`); Compose stack execution pending.
 - [ ] **SC-02** [P0] **Allocation of 9 lakh**: no centre-shift over capacity, every accessibility need met, run twice → identical `output_fingerprint`
+  > PARTIAL: 9L benchmark verified in `allocation.test.ts` & scaled run in scenario runner; Compose stack execution pending.
 - [ ] **SC-03** [P1] **Centre cancels (900 candidates)**: only those 900 move, everyone else's seat unchanged, old cards invalid everywhere including QR, new cards issued, each of the 900 notified **once**
+  > PARTIAL: Minimal relocation & QR invalidation verified in unit & scenario runner; notification service & Compose execution pending.
 - [ ] **SC-04** [P0] **Admit cards for 9 lakh**: worker killed mid-run → run completes, no gaps, no duplicates
+  > PARTIAL: Mid-run worker crash & lease recovery verified in `admitcard.test.ts` & scenario runner; real container-kill under Compose pending.
 - [ ] **SC-05** [P1] **Photo update**: only that candidate's card regenerated, jumps the bulk queue (urgent lane), old version invalid
 - [ ] **SC-06** [P1] **Thousands download while generating**: each sees their own state/position/ETA; no errors; no on-demand rendering; latency stays flat
 - [ ] **SC-07** [P0] **Hub upload**: broken at 40% then resumed; another hub uploads the same batch twice → no loss, no duplicates
+  > PARTIAL: Verified in `scanning.test.ts` & scenario runner; Compose stack execution pending.
 - [ ] **SC-08** [P1] **3,000 unreadable sheets**: review queue; machine-read sheets keep scoring; normalisation/publication wait (D-09) and the test proves exactly when
 - [ ] **SC-09** [P1] **12,000 objections paid**: upheld refunded exactly once, rejected none, totals reconcile in the ledger
 - [ ] **SC-10** [P0] **Revised key (3 answers changed, 1 dropped)**: every affected sheet rescored, normalisation recomputed, each candidate can see why their marks changed
+  > PARTIAL: Verified in `scoring.test.ts` & scenario runner; Compose stack execution pending.
 - [ ] **SC-11** [P1] **Rescoring crash**: scoring worker killed halfway through 3 lakh sheets → finishes, no duplicates/gaps
 - [ ] **SC-12** [P1] **Result minute**: nothing visible before T, all visible at T for everyone, lookups healthy at peak with scoring/merit/results services stopped
+  > PARTIAL: Embargo flip at `T-1s` vs `T` & query isolation verified in `query.test.ts` & scenario runner; Compose container-stop check pending.
 - [ ] **SC-13** [P1] **9 lakh notifications via a 100/s vendor dropping 2%**: unreached found and reached by another channel, **zero duplicates per channel**, coverage = 100%
 - [ ] **SC-14** [P2] **Post-publication normalisation error**: corrected revision r2, ranks change, all affected departments notified including one down for a day, candidates see the reason
 - [ ] **SC-15** [P2] **Late/out-of-order attendance**: converges to the right state; sheet for an absent candidate flagged, not scored; late correction releases it
 - [ ] **SC-16** [P1] **Corrupt image**: quarantined, nothing behind it blocked, someone is told
+  > PARTIAL: Corrupt OMR quarantine & unblocked queue verified in `scanning.test.ts` & scenario runner; staff notification & Compose check pending.
 - [ ] **SC-17** [P2] **Event shape change**: old and new versions side by side, nothing breaks
 - [ ] **SC-18** [P2] **Merit list deleted**: rebuilt from history, content hash identical to the published list
 
