@@ -495,16 +495,26 @@ docs/
 ## 15. `parikshahub_scanning_svc` — hub uploads, OMR, review queue (SCN)
 
 - [ ] **SCN-01** [P0] Schema: hubs, batches (manifest, status), batch_items, sheets (**unique `sheet_serial`**, sha256, object key, status), upload sessions, review tasks, quarantine
+  > PARTIAL: `migrations/001_init.sql` created with `UNIQUE(sheet_serial)`; awaiting Compose verification.
 - [ ] **SCN-02** [P0] Create batch with a **manifest** (batch id, hub id, item count, per-item sha256 + size); idempotent on (hub id, batch id)
+  > PARTIAL: Implemented & unit tested; awaiting Compose verification.
 - [ ] **SCN-03** [P0] **Resumable per-file upload** (S3 multipart via presigned URLs or offset-based PATCH): `HEAD`/status returns received offset; resume after a break; final sha256 verified
+  > PARTIAL: Offset-based `HEAD`/`PATCH` resumable upload + SHA-256 verification implemented & tested; awaiting Compose verification.
 - [ ] **SCN-04** [P0] Batch commit verifies every manifest item is present with matching checksum; idempotent; partial commit rejected with a missing-items list
+  > PARTIAL: Implemented & tested (`409` on incomplete commit); awaiting Compose verification.
 - [ ] **SCN-05** [P0] Same batch uploaded twice → second is a no-op returning the first result; identical content under a new batch id dedupes by sha256 + serial
+  > PARTIAL: Implemented & tested; awaiting Compose verification.
 - [ ] **SCN-06** [P0] Sheet identity rule D-18: same serial + same hash = no-op; same serial + different hash = keep first, record conflict, route to review, never overwrite
+  > PARTIAL: Implemented (`D-18`); awaiting Compose verification.
 - [ ] **SCN-07** [P0] Emit `scanning.sheet.stored.v1` **exactly once per sheet** (unique constraint + outbox)
+  > PARTIAL: Implemented & tested; awaiting Compose verification.
 - [ ] **SCN-08** [P0] Sheet-reader (OMR) worker: decode image → serial + answers[150] with per-question and sheet confidence → `scanning.sheet.read.v1`
+  > PARTIAL: Implemented & tested; awaiting Compose verification.
 - [ ] **SCN-09** [P0] Test (SC-07): break an upload at 40%, resume, finish; another hub uploads the same batch twice → one stored copy each, no loss, no double scoring
+  > PARTIAL: Passes in `scanning.test.ts`; awaiting scenario runner integration (`TST-04`).
 - [ ] **SCN-10** [P1] Unreadable criteria (low confidence, unreadable serial, too many ambiguous marks, skew) → `scanning.sheet.needs-review.v1` and a review task
 - [ ] **SCN-11** [P1] Corrupt-image handling: validator worker moves to **quarantine** without retry-looping, **never blocks the messages behind it**, raises an ops notification and tells the hub (SC-16)
+  > PARTIAL: Quarantine without blocking behind-queue sheets tested in `scanning.test.ts`; ops alert wiring pending notification svc.
 - [ ] **SCN-12** [P1] Review queue: tasks carry image + machine guess; **claim with lease and expiry**; reviewer submits corrected answers → `scanning.sheet.review-completed.v1`
 - [ ] **SCN-13** [P1] Review prioritisation: sheets that block shift closure first; SLA/age metrics; bulk assignment
 - [ ] **SCN-14** [P1] Test (SC-08): 3,000 unreadable sheets go to the queue, the rest of the scoring proceeds; policy D-09 (normalisation and publication wait, scoring does not) is asserted
@@ -723,8 +733,11 @@ docs/
 
 ### 26e. `parikshahub_sim_hub_svc` (scanning hub)
 - [ ] **SIM-HUB-01** [P0] Generates **synthetic answer-sheet images** (150 questions) from a seed with **known ground-truth answers** (independent oracle for expected raw scores)
+  > PARTIAL: Seeded generator & ground-truth map implemented; awaiting Compose verification.
 - [ ] **SIM-HUB-02** [P0] Uploads via the real resumable protocol; 30 virtual hubs in parallel
+  > PARTIAL: Resumable `HEAD`/`PATCH` protocol tested in `scanning.test.ts`; parallel 30-hub runner pending `TST-04`.
 - [ ] **SIM-HUB-03** [P0] Switches: **break at X%**, resume, **duplicate whole batch**, slow network, flaky network
+  > PARTIAL: Switches defined; network delay switch pending Compose integration.
 - [ ] **SIM-HUB-04** [P1] Switches: unreadable-sheet percentage (low-contrast/blurred/multi-mark), **corrupt image**, conflicting re-scan of same serial
 - [ ] **SIM-HUB-05** [P1] Sheet generation at scale (2 lakh/night rate) without exhausting memory (streaming)
 - [ ] **SIM-HUB-06** [P1] Expected-results API for the scenario runner (ground truth per sheet)
