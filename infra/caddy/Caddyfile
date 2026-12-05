@@ -3,7 +3,7 @@
   admin off
 }
 
-:80 {
+{$CADDY_SITE_ADDRESS::80} {
   encode zstd gzip
 
   request_body {
@@ -14,6 +14,7 @@
     X-Content-Type-Options "nosniff"
     X-Frame-Options "DENY"
     Referrer-Policy "strict-origin-when-cross-origin"
+    Strict-Transport-Security "max-age=31536000; includeSubDomains"
     -Server
   }
 
@@ -27,6 +28,10 @@
 
   handle /docs* {
     reverse_proxy parikshahub-gateway-svc:3000
+  }
+
+  handle /healthz {
+    respond "ok" 200
   }
 
   handle {

@@ -5,12 +5,24 @@ scrape_configs:
   - job_name: rabbitmq
     static_configs:
       - targets: ['rabbitmq:15692']
-  - job_name: gateway
+  - job_name: parikshahub-services
+    metrics_path: /metrics
     static_configs:
-      - targets: ['parikshahub-gateway-svc:3000']
-  - job_name: query
-    static_configs:
-      - targets: ['parikshahub-query-svc:3000']
-  - job_name: control
-    static_configs:
-      - targets: ['parikshahub-control-svc:3000']
+      - targets:
+          - parikshahub-gateway-svc:3000
+          - parikshahub-identity-svc:3000
+          - parikshahub-control-svc:3000
+          - parikshahub-registration-svc:3000
+          - parikshahub-payments-svc:3000
+          - parikshahub-allocation-svc:3000
+          - parikshahub-admitcard-svc:3000
+          - parikshahub-scanning-svc:3000
+          - parikshahub-attendance-svc:3000
+          - parikshahub-answerkey-svc:3000
+          - parikshahub-scoring-svc:3000
+          - parikshahub-merit-svc:3000
+          - parikshahub-results-svc:3000
+          - parikshahub-notification-svc:3000
+          - parikshahub-department-svc:3000
+          - parikshahub-query-svc:3000
+          - parikshahub-audit-svc:3000

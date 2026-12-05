@@ -10,6 +10,19 @@
   - `redis-cache` (`allkeys-lru`): evictable read projections (`result:{cycle}:{roll}`, hot QR tokens).
   - `redis-state` (`appendonly yes`, `noeviction`): durable `VirtualClock`, `release_pointer`, distributed SMS token bucket, and job chunk leases.
 - **Event Bus & Queues (`infra/rabbitmq/definitions.json`):** Quorum queues bound to `parikshahub.events` with `max-length: 500000`, `overflow: reject-publish` back-pressure, 3 TTL retry tiers (`5s / 30s / 300s`), priority lanes (`admitcard.render.urgent` vs `admitcard.render.bulk`), and `.dlq` dead-letter queues.
+- **Laptop & Single-VM Resource Budget (`INF-15`):** Compose services enforce per-container memory limits (`256M` per Node service, `512M` Postgres, `512M` RabbitMQ, `384M` MinIO, `256M` per Redis). **Minimum host RAM:** `8 GB` recommended (`~5.5 GB` active default footprint; `~6.8 GB` with `--profile obs`).
+
+---
+
+## 1b. PostgreSQL Tuning & Partitioning Notes (`INF-21`, `XC-26`)
+
+| Parameter / Table | Local Laptop Default | Production 9L-Scale Recommendation | Rationale |
+|---|---|---|---|
+| `shared_buffers` | `128MB` (512M container limit) | `25%` of host RAM (e.g. `4GB–8GB` on `16–32GB` DB VM) | Keeps hot `seats`, `assignments`, `payment_attempts`, and `query` indexes resident |
+| `work_mem` / `maintenance_work_mem` | `4MB` / `64MB` | `32MB` / `512MB` | Avoids disk spills during 9L allocation staging joins & index creation |
+| `wal_level` / `max_wal_size` | `replica` / `1GB` | `replica` / `8GB`, `checkpoint_completion_target = 0.9` | Smooths write bursts during 9L scoring/rescoring and bulk outbox inserts |
+| `autovacuum` (`outbox_events`, `scores`, `sheets`) | PG 17 defaults | `autovacuum_vacuum_scale_factor = 0.02`, `autovacuum_analyze_scale_factor = 0.01`, `autovacuum_naptime = 10s` | Prevents dead-tuple bloat on high-churn `outbox_events` (`published_at` updates) and `rescore_chunks` |
+| Connection Budget | `max: 20` per pool | Place PgBouncer (`transaction` pooling) in front of PG when scaling workers > 4 replicas | Keeps total backend PG connections bounded under `max_connections` |
 
 ---
 

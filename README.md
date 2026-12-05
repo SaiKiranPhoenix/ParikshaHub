@@ -16,6 +16,9 @@ cp .env.example .env
 docker compose up --build -d
 ```
 
+> **Minimum RAM (`INF-15`):** `8 GB` host RAM recommended (`docker-compose.yml` sets per-container memory caps so the default stack fits in ~5.5 GB).
+> **Note on `parikshahub-ops-sidecar` (`INF-17`):** Restricted to `parikshahub-*` containers and authenticated with `OPS_SIDECAR_TOKEN` for demo/chaos drills only (`ENABLE_OPS_SIDECAR=false` disables mutations in strict production).
+
 - **Portal UI & Unified Edge:** http://localhost (Caddy reverse proxy to static Nginx UI + API Gateway)
 - **Gateway API Direct:** http://localhost:3000
 - **RabbitMQ Management:** http://localhost:15672 (`parikshahub` / `parikshahub_amqp_dev`)
@@ -29,7 +32,7 @@ docker compose up --build -d
 
 ---
 
-## 2. Running Tests & Deterministic Scenario Runner
+## 2. Running Tests, Scenarios & Load Tests (Containerized)
 
 ### Workspace Tests (Host or Tools Container)
 ```bash
@@ -39,8 +42,27 @@ pnpm lint
 pnpm typecheck
 pnpm test
 
-# Inside Compose tools container
+# Inside Compose tools container (zero host Node/pnpm/k6 required)
 docker compose run --rm tools test
+docker compose run --rm tools scenarios run all --seed 42 --scale small
+docker compose run --rm tools loadtest
+# Or using dedicated k6 profile:
+docker compose --profile loadtest run --rm loadtest
+```
+
+### Component Resilience & Clean Reset (`INF-12`, `INF-18`, `INF-19`)
+```bash
+# Verify least-privilege PostgreSQL role isolation across DBs
+node tools/ops/compose-ops.mjs verify-isolation
+
+# Kill and restart a single service while Gateway stays healthy
+node tools/ops/compose-ops.mjs kill-restart parikshahub-scoring-svc
+
+# Restart core services in shuffled order and verify convergence
+node tools/ops/compose-ops.mjs random-order-boot
+
+# Clean destructive reset of all persistent volumes (Postgres, Redis-state, RabbitMQ, MinIO, Caddy)
+docker compose down -v --remove-orphans
 ```
 
 ### Seeded Scenario Runner (`tools/parikshahub_scenarios`)

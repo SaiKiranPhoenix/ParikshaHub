@@ -18,15 +18,33 @@
     }
   ],
   "exchanges": [
-    { "name": "parikshahub.events", "vhost": "/", "type": "topic", "durable": true, "auto_delete": false },
-    { "name": "parikshahub.retry", "vhost": "/", "type": "direct", "durable": true, "auto_delete": false },
-    { "name": "parikshahub.dlx", "vhost": "/", "type": "direct", "durable": true, "auto_delete": false }
+    {
+      "name": "parikshahub.events",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false
+    },
+    {
+      "name": "parikshahub.retry",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false
+    },
+    {
+      "name": "parikshahub.dlx",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false
+    }
   ],
   "policies": [
     {
       "vhost": "/",
       "name": "work-queue-backpressure",
-      "pattern": "^(?!.*\\.dlq$).*",
+      "pattern": "^(?!.*\\.dlq$)(?!.*\\.retry\\.).*",
       "apply-to": "quorum_queues",
       "definition": {
         "max-length": 500000,
@@ -35,97 +53,1383 @@
     }
   ],
   "queues": [
-    { "name": "registration.events", "vhost": "/", "durable": true, "arguments": { "x-queue-type": "quorum" } },
-    { "name": "registration.events.retry.1", "vhost": "/", "durable": true, "arguments": { "x-message-ttl": 5000, "x-dead-letter-exchange": "", "x-dead-letter-routing-key": "registration.events" } },
-    { "name": "registration.events.retry.2", "vhost": "/", "durable": true, "arguments": { "x-message-ttl": 30000, "x-dead-letter-exchange": "", "x-dead-letter-routing-key": "registration.events" } },
-    { "name": "registration.events.retry.3", "vhost": "/", "durable": true, "arguments": { "x-message-ttl": 300000, "x-dead-letter-exchange": "", "x-dead-letter-routing-key": "registration.events" } },
-    { "name": "registration.events.dlq", "vhost": "/", "durable": true, "arguments": { "x-queue-type": "quorum" } },
+    {
+      "name": "registration.events",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
+    {
+      "name": "registration.events.retry.1",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 5000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "registration.events"
+      }
+    },
+    {
+      "name": "registration.events.retry.2",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "registration.events"
+      }
+    },
+    {
+      "name": "registration.events.retry.3",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 300000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "registration.events"
+      }
+    },
+    {
+      "name": "registration.events.dlq",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
 
-    { "name": "payments.events", "vhost": "/", "durable": true, "arguments": { "x-queue-type": "quorum" } },
-    { "name": "payments.events.dlq", "vhost": "/", "durable": true, "arguments": { "x-queue-type": "quorum" } },
+    {
+      "name": "payments.events",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
+    {
+      "name": "payments.events.retry.1",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 5000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "payments.events"
+      }
+    },
+    {
+      "name": "payments.events.retry.2",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "payments.events"
+      }
+    },
+    {
+      "name": "payments.events.retry.3",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 300000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "payments.events"
+      }
+    },
+    {
+      "name": "payments.events.dlq",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
 
-    { "name": "allocation.events", "vhost": "/", "durable": true, "arguments": { "x-queue-type": "quorum" } },
-    { "name": "allocation.events.dlq", "vhost": "/", "durable": true, "arguments": { "x-queue-type": "quorum" } },
+    {
+      "name": "allocation.events",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
+    {
+      "name": "allocation.events.retry.1",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 5000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "allocation.events"
+      }
+    },
+    {
+      "name": "allocation.events.retry.2",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "allocation.events"
+      }
+    },
+    {
+      "name": "allocation.events.retry.3",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 300000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "allocation.events"
+      }
+    },
+    {
+      "name": "allocation.events.dlq",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
 
-    { "name": "admitcard.events", "vhost": "/", "durable": true, "arguments": { "x-queue-type": "quorum" } },
-    { "name": "admitcard.render.urgent", "vhost": "/", "durable": true, "arguments": { "x-queue-type": "quorum" } },
-    { "name": "admitcard.render.urgent.dlq", "vhost": "/", "durable": true, "arguments": { "x-queue-type": "quorum" } },
-    { "name": "admitcard.render.bulk", "vhost": "/", "durable": true, "arguments": { "x-queue-type": "quorum" } },
-    { "name": "admitcard.render.bulk.dlq", "vhost": "/", "durable": true, "arguments": { "x-queue-type": "quorum" } },
+    {
+      "name": "admitcard.events",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
+    {
+      "name": "admitcard.events.retry.1",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 5000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "admitcard.events"
+      }
+    },
+    {
+      "name": "admitcard.events.retry.2",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "admitcard.events"
+      }
+    },
+    {
+      "name": "admitcard.events.retry.3",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 300000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "admitcard.events"
+      }
+    },
+    {
+      "name": "admitcard.events.dlq",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
 
-    { "name": "scanning.omr", "vhost": "/", "durable": true, "arguments": { "x-queue-type": "quorum" } },
-    { "name": "scanning.omr.dlq", "vhost": "/", "durable": true, "arguments": { "x-queue-type": "quorum" } },
+    {
+      "name": "admitcard.render.urgent",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
+    {
+      "name": "admitcard.render.urgent.retry.1",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 5000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "admitcard.render.urgent"
+      }
+    },
+    {
+      "name": "admitcard.render.urgent.retry.2",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "admitcard.render.urgent"
+      }
+    },
+    {
+      "name": "admitcard.render.urgent.retry.3",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 300000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "admitcard.render.urgent"
+      }
+    },
+    {
+      "name": "admitcard.render.urgent.dlq",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
 
-    { "name": "answerkey.events", "vhost": "/", "durable": true, "arguments": { "x-queue-type": "quorum" } },
-    { "name": "answerkey.events.dlq", "vhost": "/", "durable": true, "arguments": { "x-queue-type": "quorum" } },
+    {
+      "name": "admitcard.render.bulk",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
+    {
+      "name": "admitcard.render.bulk.retry.1",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 5000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "admitcard.render.bulk"
+      }
+    },
+    {
+      "name": "admitcard.render.bulk.retry.2",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "admitcard.render.bulk"
+      }
+    },
+    {
+      "name": "admitcard.render.bulk.retry.3",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 300000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "admitcard.render.bulk"
+      }
+    },
+    {
+      "name": "admitcard.render.bulk.dlq",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
 
-    { "name": "scoring.events", "vhost": "/", "durable": true, "arguments": { "x-queue-type": "quorum" } },
-    { "name": "scoring.events.dlq", "vhost": "/", "durable": true, "arguments": { "x-queue-type": "quorum" } },
-    { "name": "scoring.rescore", "vhost": "/", "durable": true, "arguments": { "x-queue-type": "quorum" } },
-    { "name": "scoring.rescore.dlq", "vhost": "/", "durable": true, "arguments": { "x-queue-type": "quorum" } },
+    {
+      "name": "scanning.omr",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
+    {
+      "name": "scanning.omr.retry.1",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 5000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "scanning.omr"
+      }
+    },
+    {
+      "name": "scanning.omr.retry.2",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "scanning.omr"
+      }
+    },
+    {
+      "name": "scanning.omr.retry.3",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 300000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "scanning.omr"
+      }
+    },
+    {
+      "name": "scanning.omr.dlq",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
 
-    { "name": "merit.events", "vhost": "/", "durable": true, "arguments": { "x-queue-type": "quorum" } },
-    { "name": "merit.events.dlq", "vhost": "/", "durable": true, "arguments": { "x-queue-type": "quorum" } },
+    {
+      "name": "attendance.events",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
+    {
+      "name": "attendance.events.retry.1",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 5000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "attendance.events"
+      }
+    },
+    {
+      "name": "attendance.events.retry.2",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "attendance.events"
+      }
+    },
+    {
+      "name": "attendance.events.retry.3",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 300000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "attendance.events"
+      }
+    },
+    {
+      "name": "attendance.events.dlq",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
 
-    { "name": "results.events", "vhost": "/", "durable": true, "arguments": { "x-queue-type": "quorum" } },
-    { "name": "results.events.dlq", "vhost": "/", "durable": true, "arguments": { "x-queue-type": "quorum" } },
+    {
+      "name": "answerkey.events",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
+    {
+      "name": "answerkey.events.retry.1",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 5000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "answerkey.events"
+      }
+    },
+    {
+      "name": "answerkey.events.retry.2",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "answerkey.events"
+      }
+    },
+    {
+      "name": "answerkey.events.retry.3",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 300000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "answerkey.events"
+      }
+    },
+    {
+      "name": "answerkey.events.dlq",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
 
-    { "name": "notification.events", "vhost": "/", "durable": true, "arguments": { "x-queue-type": "quorum" } },
-    { "name": "notification.events.dlq", "vhost": "/", "durable": true, "arguments": { "x-queue-type": "quorum" } },
+    {
+      "name": "scoring.events",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
+    {
+      "name": "scoring.events.retry.1",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 5000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "scoring.events"
+      }
+    },
+    {
+      "name": "scoring.events.retry.2",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "scoring.events"
+      }
+    },
+    {
+      "name": "scoring.events.retry.3",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 300000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "scoring.events"
+      }
+    },
+    {
+      "name": "scoring.events.dlq",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
 
-    { "name": "department.events", "vhost": "/", "durable": true, "arguments": { "x-queue-type": "quorum" } },
-    { "name": "department.events.dlq", "vhost": "/", "durable": true, "arguments": { "x-queue-type": "quorum" } },
+    {
+      "name": "scoring.rescore",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
+    {
+      "name": "scoring.rescore.retry.1",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 5000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "scoring.rescore"
+      }
+    },
+    {
+      "name": "scoring.rescore.retry.2",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "scoring.rescore"
+      }
+    },
+    {
+      "name": "scoring.rescore.retry.3",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 300000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "scoring.rescore"
+      }
+    },
+    {
+      "name": "scoring.rescore.dlq",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
 
-    { "name": "query.projector", "vhost": "/", "durable": true, "arguments": { "x-queue-type": "quorum" } },
-    { "name": "query.projector.retry.1", "vhost": "/", "durable": true, "arguments": { "x-message-ttl": 5000, "x-dead-letter-exchange": "", "x-dead-letter-routing-key": "query.projector" } },
-    { "name": "query.projector.dlq", "vhost": "/", "durable": true, "arguments": { "x-queue-type": "quorum" } },
+    {
+      "name": "merit.events",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
+    {
+      "name": "merit.events.retry.1",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 5000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "merit.events"
+      }
+    },
+    {
+      "name": "merit.events.retry.2",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "merit.events"
+      }
+    },
+    {
+      "name": "merit.events.retry.3",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 300000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "merit.events"
+      }
+    },
+    {
+      "name": "merit.events.dlq",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
 
-    { "name": "audit.ledger", "vhost": "/", "durable": true, "arguments": { "x-queue-type": "quorum" } },
-    { "name": "audit.ledger.dlq", "vhost": "/", "durable": true, "arguments": { "x-queue-type": "quorum" } }
+    {
+      "name": "results.events",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
+    {
+      "name": "results.events.retry.1",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 5000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "results.events"
+      }
+    },
+    {
+      "name": "results.events.retry.2",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "results.events"
+      }
+    },
+    {
+      "name": "results.events.retry.3",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 300000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "results.events"
+      }
+    },
+    {
+      "name": "results.events.dlq",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
+
+    {
+      "name": "notification.events",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
+    {
+      "name": "notification.events.retry.1",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 5000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "notification.events"
+      }
+    },
+    {
+      "name": "notification.events.retry.2",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "notification.events"
+      }
+    },
+    {
+      "name": "notification.events.retry.3",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 300000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "notification.events"
+      }
+    },
+    {
+      "name": "notification.events.dlq",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
+
+    {
+      "name": "department.events",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
+    {
+      "name": "department.events.retry.1",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 5000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "department.events"
+      }
+    },
+    {
+      "name": "department.events.retry.2",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "department.events"
+      }
+    },
+    {
+      "name": "department.events.retry.3",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 300000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "department.events"
+      }
+    },
+    {
+      "name": "department.events.dlq",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
+
+    {
+      "name": "query.projector",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
+    {
+      "name": "query.projector.retry.1",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 5000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "query.projector"
+      }
+    },
+    {
+      "name": "query.projector.retry.2",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "query.projector"
+      }
+    },
+    {
+      "name": "query.projector.retry.3",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 300000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "query.projector"
+      }
+    },
+    {
+      "name": "query.projector.dlq",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
+
+    {
+      "name": "audit.ledger",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    },
+    {
+      "name": "audit.ledger.retry.1",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 5000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "audit.ledger"
+      }
+    },
+    {
+      "name": "audit.ledger.retry.2",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "audit.ledger"
+      }
+    },
+    {
+      "name": "audit.ledger.retry.3",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-message-ttl": 300000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "audit.ledger"
+      }
+    },
+    {
+      "name": "audit.ledger.dlq",
+      "vhost": "/",
+      "durable": true,
+      "arguments": { "x-queue-type": "quorum" }
+    }
   ],
   "bindings": [
-    { "source": "parikshahub.events", "vhost": "/", "destination": "registration.events", "destination_type": "queue", "routing_key": "payment.fee.#" },
-    { "source": "parikshahub.events", "vhost": "/", "destination": "payments.events", "destination_type": "queue", "routing_key": "answerkey.objection.decided.*" },
-    { "source": "parikshahub.events", "vhost": "/", "destination": "allocation.events", "destination_type": "queue", "routing_key": "registration.#" },
-    { "source": "parikshahub.events", "vhost": "/", "destination": "allocation.events", "destination_type": "queue", "routing_key": "payment.fee.settled.*" },
-    { "source": "parikshahub.events", "vhost": "/", "destination": "admitcard.events", "destination_type": "queue", "routing_key": "allocation.#" },
-    { "source": "parikshahub.events", "vhost": "/", "destination": "admitcard.events", "destination_type": "queue", "routing_key": "registration.application.photo-updated.*" },
-    { "source": "parikshahub.events", "vhost": "/", "destination": "answerkey.events", "destination_type": "queue", "routing_key": "payment.objection-fee.settled.*" },
-    { "source": "parikshahub.events", "vhost": "/", "destination": "scoring.events", "destination_type": "queue", "routing_key": "scanning.sheet.#" },
-    { "source": "parikshahub.events", "vhost": "/", "destination": "scoring.events", "destination_type": "queue", "routing_key": "answerkey.version.#" },
-    { "source": "parikshahub.events", "vhost": "/", "destination": "scoring.events", "destination_type": "queue", "routing_key": "attendance.#" },
-    { "source": "parikshahub.events", "vhost": "/", "destination": "merit.events", "destination_type": "queue", "routing_key": "scoring.#" },
-    { "source": "parikshahub.events", "vhost": "/", "destination": "merit.events", "destination_type": "queue", "routing_key": "attendance.centre-shift.closed.*" },
-    { "source": "parikshahub.events", "vhost": "/", "destination": "results.events", "destination_type": "queue", "routing_key": "merit.#" },
-    { "source": "parikshahub.events", "vhost": "/", "destination": "results.events", "destination_type": "queue", "routing_key": "scoring.completeness.#" },
-    { "source": "parikshahub.events", "vhost": "/", "destination": "notification.events", "destination_type": "queue", "routing_key": "results.#" },
-    { "source": "parikshahub.events", "vhost": "/", "destination": "notification.events", "destination_type": "queue", "routing_key": "admitcard.card.#" },
-    { "source": "parikshahub.events", "vhost": "/", "destination": "notification.events", "destination_type": "queue", "routing_key": "allocation.seat.assigned.*" },
-    { "source": "parikshahub.events", "vhost": "/", "destination": "notification.events", "destination_type": "queue", "routing_key": "answerkey.objection.decided.*" },
-    { "source": "parikshahub.events", "vhost": "/", "destination": "department.events", "destination_type": "queue", "routing_key": "merit.selection.decided.*" },
-    { "source": "parikshahub.events", "vhost": "/", "destination": "department.events", "destination_type": "queue", "routing_key": "results.revision.published.*" },
-    { "source": "parikshahub.events", "vhost": "/", "destination": "query.projector", "destination_type": "queue", "routing_key": "#" },
-    { "source": "parikshahub.events", "vhost": "/", "destination": "audit.ledger", "destination_type": "queue", "routing_key": "#" },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
+      "destination": "registration.events",
+      "destination_type": "queue",
+      "routing_key": "payment.fee.#"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
+      "destination": "payments.events",
+      "destination_type": "queue",
+      "routing_key": "answerkey.objection.decided.*"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
+      "destination": "allocation.events",
+      "destination_type": "queue",
+      "routing_key": "registration.#"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
+      "destination": "allocation.events",
+      "destination_type": "queue",
+      "routing_key": "payment.fee.settled.*"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
+      "destination": "admitcard.events",
+      "destination_type": "queue",
+      "routing_key": "allocation.#"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
+      "destination": "admitcard.events",
+      "destination_type": "queue",
+      "routing_key": "registration.application.photo-updated.*"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
+      "destination": "attendance.events",
+      "destination_type": "queue",
+      "routing_key": "scanning.sheet.stored.*"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
+      "destination": "attendance.events",
+      "destination_type": "queue",
+      "routing_key": "allocation.seat.assigned.*"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
+      "destination": "answerkey.events",
+      "destination_type": "queue",
+      "routing_key": "payment.objection-fee.settled.*"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
+      "destination": "scoring.events",
+      "destination_type": "queue",
+      "routing_key": "scanning.sheet.#"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
+      "destination": "scoring.events",
+      "destination_type": "queue",
+      "routing_key": "answerkey.version.#"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
+      "destination": "scoring.events",
+      "destination_type": "queue",
+      "routing_key": "attendance.#"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
+      "destination": "merit.events",
+      "destination_type": "queue",
+      "routing_key": "scoring.#"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
+      "destination": "merit.events",
+      "destination_type": "queue",
+      "routing_key": "attendance.centre-shift.closed.*"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
+      "destination": "results.events",
+      "destination_type": "queue",
+      "routing_key": "merit.#"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
+      "destination": "results.events",
+      "destination_type": "queue",
+      "routing_key": "scoring.completeness.#"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
+      "destination": "notification.events",
+      "destination_type": "queue",
+      "routing_key": "results.#"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
+      "destination": "notification.events",
+      "destination_type": "queue",
+      "routing_key": "admitcard.card.#"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
+      "destination": "notification.events",
+      "destination_type": "queue",
+      "routing_key": "allocation.seat.assigned.*"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
+      "destination": "notification.events",
+      "destination_type": "queue",
+      "routing_key": "answerkey.objection.decided.*"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
+      "destination": "department.events",
+      "destination_type": "queue",
+      "routing_key": "merit.selection.decided.*"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
+      "destination": "department.events",
+      "destination_type": "queue",
+      "routing_key": "results.revision.published.*"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
+      "destination": "query.projector",
+      "destination_type": "queue",
+      "routing_key": "#"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
+      "destination": "audit.ledger",
+      "destination_type": "queue",
+      "routing_key": "#"
+    },
 
-    { "source": "parikshahub.retry", "vhost": "/", "destination": "registration.events.retry.1", "destination_type": "queue", "routing_key": "registration.events.retry.1" },
-    { "source": "parikshahub.retry", "vhost": "/", "destination": "registration.events.retry.2", "destination_type": "queue", "routing_key": "registration.events.retry.2" },
-    { "source": "parikshahub.retry", "vhost": "/", "destination": "registration.events.retry.3", "destination_type": "queue", "routing_key": "registration.events.retry.3" },
-    { "source": "parikshahub.retry", "vhost": "/", "destination": "query.projector.retry.1", "destination_type": "queue", "routing_key": "query.projector.retry.1" },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "registration.events.retry.1",
+      "destination_type": "queue",
+      "routing_key": "registration.events.retry.1"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "registration.events.retry.2",
+      "destination_type": "queue",
+      "routing_key": "registration.events.retry.2"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "registration.events.retry.3",
+      "destination_type": "queue",
+      "routing_key": "registration.events.retry.3"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "payments.events.retry.1",
+      "destination_type": "queue",
+      "routing_key": "payments.events.retry.1"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "payments.events.retry.2",
+      "destination_type": "queue",
+      "routing_key": "payments.events.retry.2"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "payments.events.retry.3",
+      "destination_type": "queue",
+      "routing_key": "payments.events.retry.3"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "allocation.events.retry.1",
+      "destination_type": "queue",
+      "routing_key": "allocation.events.retry.1"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "allocation.events.retry.2",
+      "destination_type": "queue",
+      "routing_key": "allocation.events.retry.2"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "allocation.events.retry.3",
+      "destination_type": "queue",
+      "routing_key": "allocation.events.retry.3"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "admitcard.events.retry.1",
+      "destination_type": "queue",
+      "routing_key": "admitcard.events.retry.1"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "admitcard.events.retry.2",
+      "destination_type": "queue",
+      "routing_key": "admitcard.events.retry.2"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "admitcard.events.retry.3",
+      "destination_type": "queue",
+      "routing_key": "admitcard.events.retry.3"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "admitcard.render.urgent.retry.1",
+      "destination_type": "queue",
+      "routing_key": "admitcard.render.urgent.retry.1"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "admitcard.render.urgent.retry.2",
+      "destination_type": "queue",
+      "routing_key": "admitcard.render.urgent.retry.2"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "admitcard.render.urgent.retry.3",
+      "destination_type": "queue",
+      "routing_key": "admitcard.render.urgent.retry.3"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "admitcard.render.bulk.retry.1",
+      "destination_type": "queue",
+      "routing_key": "admitcard.render.bulk.retry.1"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "admitcard.render.bulk.retry.2",
+      "destination_type": "queue",
+      "routing_key": "admitcard.render.bulk.retry.2"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "admitcard.render.bulk.retry.3",
+      "destination_type": "queue",
+      "routing_key": "admitcard.render.bulk.retry.3"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "scanning.omr.retry.1",
+      "destination_type": "queue",
+      "routing_key": "scanning.omr.retry.1"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "scanning.omr.retry.2",
+      "destination_type": "queue",
+      "routing_key": "scanning.omr.retry.2"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "scanning.omr.retry.3",
+      "destination_type": "queue",
+      "routing_key": "scanning.omr.retry.3"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "attendance.events.retry.1",
+      "destination_type": "queue",
+      "routing_key": "attendance.events.retry.1"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "attendance.events.retry.2",
+      "destination_type": "queue",
+      "routing_key": "attendance.events.retry.2"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "attendance.events.retry.3",
+      "destination_type": "queue",
+      "routing_key": "attendance.events.retry.3"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "answerkey.events.retry.1",
+      "destination_type": "queue",
+      "routing_key": "answerkey.events.retry.1"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "answerkey.events.retry.2",
+      "destination_type": "queue",
+      "routing_key": "answerkey.events.retry.2"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "answerkey.events.retry.3",
+      "destination_type": "queue",
+      "routing_key": "answerkey.events.retry.3"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "scoring.events.retry.1",
+      "destination_type": "queue",
+      "routing_key": "scoring.events.retry.1"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "scoring.events.retry.2",
+      "destination_type": "queue",
+      "routing_key": "scoring.events.retry.2"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "scoring.events.retry.3",
+      "destination_type": "queue",
+      "routing_key": "scoring.events.retry.3"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "scoring.rescore.retry.1",
+      "destination_type": "queue",
+      "routing_key": "scoring.rescore.retry.1"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "scoring.rescore.retry.2",
+      "destination_type": "queue",
+      "routing_key": "scoring.rescore.retry.2"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "scoring.rescore.retry.3",
+      "destination_type": "queue",
+      "routing_key": "scoring.rescore.retry.3"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "merit.events.retry.1",
+      "destination_type": "queue",
+      "routing_key": "merit.events.retry.1"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "merit.events.retry.2",
+      "destination_type": "queue",
+      "routing_key": "merit.events.retry.2"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "merit.events.retry.3",
+      "destination_type": "queue",
+      "routing_key": "merit.events.retry.3"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "results.events.retry.1",
+      "destination_type": "queue",
+      "routing_key": "results.events.retry.1"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "results.events.retry.2",
+      "destination_type": "queue",
+      "routing_key": "results.events.retry.2"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "results.events.retry.3",
+      "destination_type": "queue",
+      "routing_key": "results.events.retry.3"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "notification.events.retry.1",
+      "destination_type": "queue",
+      "routing_key": "notification.events.retry.1"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "notification.events.retry.2",
+      "destination_type": "queue",
+      "routing_key": "notification.events.retry.2"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "notification.events.retry.3",
+      "destination_type": "queue",
+      "routing_key": "notification.events.retry.3"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "department.events.retry.1",
+      "destination_type": "queue",
+      "routing_key": "department.events.retry.1"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "department.events.retry.2",
+      "destination_type": "queue",
+      "routing_key": "department.events.retry.2"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "department.events.retry.3",
+      "destination_type": "queue",
+      "routing_key": "department.events.retry.3"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "query.projector.retry.1",
+      "destination_type": "queue",
+      "routing_key": "query.projector.retry.1"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "query.projector.retry.2",
+      "destination_type": "queue",
+      "routing_key": "query.projector.retry.2"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "query.projector.retry.3",
+      "destination_type": "queue",
+      "routing_key": "query.projector.retry.3"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "audit.ledger.retry.1",
+      "destination_type": "queue",
+      "routing_key": "audit.ledger.retry.1"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "audit.ledger.retry.2",
+      "destination_type": "queue",
+      "routing_key": "audit.ledger.retry.2"
+    },
+    {
+      "source": "parikshahub.retry",
+      "vhost": "/",
+      "destination": "audit.ledger.retry.3",
+      "destination_type": "queue",
+      "routing_key": "audit.ledger.retry.3"
+    },
 
-    { "source": "parikshahub.dlx", "vhost": "/", "destination": "registration.events.dlq", "destination_type": "queue", "routing_key": "registration.events.dlq" },
-    { "source": "parikshahub.dlx", "vhost": "/", "destination": "payments.events.dlq", "destination_type": "queue", "routing_key": "payments.events.dlq" },
-    { "source": "parikshahub.dlx", "vhost": "/", "destination": "allocation.events.dlq", "destination_type": "queue", "routing_key": "allocation.events.dlq" },
-    { "source": "parikshahub.dlx", "vhost": "/", "destination": "admitcard.render.urgent.dlq", "destination_type": "queue", "routing_key": "admitcard.render.urgent.dlq" },
-    { "source": "parikshahub.dlx", "vhost": "/", "destination": "admitcard.render.bulk.dlq", "destination_type": "queue", "routing_key": "admitcard.render.bulk.dlq" },
-    { "source": "parikshahub.dlx", "vhost": "/", "destination": "scanning.omr.dlq", "destination_type": "queue", "routing_key": "scanning.omr.dlq" },
-    { "source": "parikshahub.dlx", "vhost": "/", "destination": "answerkey.events.dlq", "destination_type": "queue", "routing_key": "answerkey.events.dlq" },
-    { "source": "parikshahub.dlx", "vhost": "/", "destination": "scoring.events.dlq", "destination_type": "queue", "routing_key": "scoring.events.dlq" },
-    { "source": "parikshahub.dlx", "vhost": "/", "destination": "scoring.rescore.dlq", "destination_type": "queue", "routing_key": "scoring.rescore.dlq" },
-    { "source": "parikshahub.dlx", "vhost": "/", "destination": "merit.events.dlq", "destination_type": "queue", "routing_key": "merit.events.dlq" },
-    { "source": "parikshahub.dlx", "vhost": "/", "destination": "results.events.dlq", "destination_type": "queue", "routing_key": "results.events.dlq" },
-    { "source": "parikshahub.dlx", "vhost": "/", "destination": "notification.events.dlq", "destination_type": "queue", "routing_key": "notification.events.dlq" },
-    { "source": "parikshahub.dlx", "vhost": "/", "destination": "department.events.dlq", "destination_type": "queue", "routing_key": "department.events.dlq" },
-    { "source": "parikshahub.dlx", "vhost": "/", "destination": "query.projector.dlq", "destination_type": "queue", "routing_key": "query.projector.dlq" },
-    { "source": "parikshahub.dlx", "vhost": "/", "destination": "audit.ledger.dlq", "destination_type": "queue", "routing_key": "audit.ledger.dlq" }
+    {
+      "source": "parikshahub.dlx",
+      "vhost": "/",
+      "destination": "registration.events.dlq",
+      "destination_type": "queue",
+      "routing_key": "registration.events.dlq"
+    },
+    {
+      "source": "parikshahub.dlx",
+      "vhost": "/",
+      "destination": "payments.events.dlq",
+      "destination_type": "queue",
+      "routing_key": "payments.events.dlq"
+    },
+    {
+      "source": "parikshahub.dlx",
+      "vhost": "/",
+      "destination": "allocation.events.dlq",
+      "destination_type": "queue",
+      "routing_key": "allocation.events.dlq"
+    },
+    {
+      "source": "parikshahub.dlx",
+      "vhost": "/",
+      "destination": "admitcard.events.dlq",
+      "destination_type": "queue",
+      "routing_key": "admitcard.events.dlq"
+    },
+    {
+      "source": "parikshahub.dlx",
+      "vhost": "/",
+      "destination": "admitcard.render.urgent.dlq",
+      "destination_type": "queue",
+      "routing_key": "admitcard.render.urgent.dlq"
+    },
+    {
+      "source": "parikshahub.dlx",
+      "vhost": "/",
+      "destination": "admitcard.render.bulk.dlq",
+      "destination_type": "queue",
+      "routing_key": "admitcard.render.bulk.dlq"
+    },
+    {
+      "source": "parikshahub.dlx",
+      "vhost": "/",
+      "destination": "scanning.omr.dlq",
+      "destination_type": "queue",
+      "routing_key": "scanning.omr.dlq"
+    },
+    {
+      "source": "parikshahub.dlx",
+      "vhost": "/",
+      "destination": "attendance.events.dlq",
+      "destination_type": "queue",
+      "routing_key": "attendance.events.dlq"
+    },
+    {
+      "source": "parikshahub.dlx",
+      "vhost": "/",
+      "destination": "answerkey.events.dlq",
+      "destination_type": "queue",
+      "routing_key": "answerkey.events.dlq"
+    },
+    {
+      "source": "parikshahub.dlx",
+      "vhost": "/",
+      "destination": "scoring.events.dlq",
+      "destination_type": "queue",
+      "routing_key": "scoring.events.dlq"
+    },
+    {
+      "source": "parikshahub.dlx",
+      "vhost": "/",
+      "destination": "scoring.rescore.dlq",
+      "destination_type": "queue",
+      "routing_key": "scoring.rescore.dlq"
+    },
+    {
+      "source": "parikshahub.dlx",
+      "vhost": "/",
+      "destination": "merit.events.dlq",
+      "destination_type": "queue",
+      "routing_key": "merit.events.dlq"
+    },
+    {
+      "source": "parikshahub.dlx",
+      "vhost": "/",
+      "destination": "results.events.dlq",
+      "destination_type": "queue",
+      "routing_key": "results.events.dlq"
+    },
+    {
+      "source": "parikshahub.dlx",
+      "vhost": "/",
+      "destination": "notification.events.dlq",
+      "destination_type": "queue",
+      "routing_key": "notification.events.dlq"
+    },
+    {
+      "source": "parikshahub.dlx",
+      "vhost": "/",
+      "destination": "department.events.dlq",
+      "destination_type": "queue",
+      "routing_key": "department.events.dlq"
+    },
+    {
+      "source": "parikshahub.dlx",
+      "vhost": "/",
+      "destination": "query.projector.dlq",
+      "destination_type": "queue",
+      "routing_key": "query.projector.dlq"
+    },
+    {
+      "source": "parikshahub.dlx",
+      "vhost": "/",
+      "destination": "audit.ledger.dlq",
+      "destination_type": "queue",
+      "routing_key": "audit.ledger.dlq"
+    }
   ]
 }
