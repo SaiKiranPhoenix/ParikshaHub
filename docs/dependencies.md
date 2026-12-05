@@ -25,3 +25,10 @@
 | `husky` + `@commitlint/cli` + `@commitlint/config-conventional` | Root dev | Enforces conventional commits and pre-commit lint/typecheck/board checks | Unchecked git hooks (easy to drift from commit hygiene) |
 | `vitest` + `@vitest/coverage-v8` | Root dev | Fast native ESM/TS unit, integration, and property test runner | Jest (ESM + TS workspace friction) |
 | `tsx` | Root dev | Fast TS execution for dev mode and tooling scripts | `ts-node` (slower, fragile with Node 24 ESM) |
+
+## Shared Package Runtime Dependencies
+
+| Package | Scope | Why Chosen | Alternative Rejected |
+|---|---|---|---|
+| `zod` | `@parikshahub/config`, `@parikshahub/contracts`, `@parikshahub/http`, services | Single schema definition yielding runtime validation, TypeScript types, and OpenAPI JSON schemas | Joi / Yup (weaker TS inference and OpenAPI export) |
+| `decimal.js` | `@parikshahub/marks`, `parikshahub_merit_svc` | Arbitrary-precision decimal arithmetic with explicit `ROUND_HALF_UP` for normalisation without IEEE-754 float drift | Native JS `number` (precision drift on SD/mean division) |

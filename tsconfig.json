@@ -4,5 +4,12 @@
     "noEmit": true
   },
   "include": [],
-  "references": []
+  "references": [
+    { "path": "packages/@parikshahub/config" },
+    { "path": "packages/@parikshahub/ids" },
+    { "path": "packages/@parikshahub/clock" },
+    { "path": "packages/@parikshahub/money" },
+    { "path": "packages/@parikshahub/marks" },
+    { "path": "packages/@parikshahub/crypto" }
+  ]
 }
