@@ -1,0 +1,41 @@
+{
+  "name": "@parikshahub/parikshahub_admitcard_svc",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc -b",
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@parikshahub/clock": "workspace:*",
+    "@parikshahub/config": "workspace:*",
+    "@parikshahub/contracts": "workspace:*",
+    "@parikshahub/crypto": "workspace:*",
+    "@parikshahub/db": "workspace:*",
+    "@parikshahub/events": "workspace:*",
+    "@parikshahub/http": "workspace:*",
+    "@parikshahub/ids": "workspace:*",
+    "@parikshahub/inbox": "workspace:*",
+    "@parikshahub/outbox": "workspace:*",
+    "@parikshahub/storage": "workspace:*",
+    "@parikshahub/telemetry": "workspace:*",
+    "express": "^5.1.0",
+    "pdfkit": "^0.16.0",
+    "pg": "^8.14.1",
+    "qrcode": "^1.5.4",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@parikshahub/testkit": "workspace:*",
+    "@types/express": "^5.0.1",
+    "@types/pdfkit": "^0.13.7",
+    "@types/pg": "^8.11.11",
+    "@types/qrcode": "^1.5.5",
+    "supertest": "^7.1.0",
+    "vitest": "^3.1.1"
+  }
+}

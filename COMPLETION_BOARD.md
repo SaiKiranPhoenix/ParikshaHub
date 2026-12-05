@@ -425,15 +425,25 @@ docs/
 ## 13. `parikshahub_allocation_svc` — centres, seats, allocation (ALC)
 
 - [ ] **ALC-01** [P0] Schema: `centres`, `centre_shift_capacity` (seats, ground seats, scribe slots), **materialised `seats`** (centre, shift, seat_no, class), `assignments`, `allocation_runs`, input replica tables
+  > PARTIAL: `migrations/001_init.sql` created; awaiting Compose runtime verification.
 - [ ] **ALC-02** [P0] DB-enforced invariants: `assignments.seat_id` **UNIQUE** (a seat holds one candidate) and `assignments.candidate_id` **UNIQUE** per exam cycle (a candidate holds one seat) → INV-2/INV-3 hold even if code is buggy
+  > PARTIAL: Enforced in `migrations/001_init.sql` + service invariant check; awaiting Compose PG verification.
 - [ ] **ALC-03** [P0] Input replica built from `registration.application.submitted.v1`, `payment.fee.settled.v1`, `registration.waiver.decided.v1` (eligible = settled or waived)
+  > PARTIAL: Schema & `upsertEligibleApplicant` implemented; RabbitMQ consumer wiring pending Compose.
 - [ ] **ALC-04** [P0] **Pure deterministic allocation core** (`allocation-core` package, no I/O) implementing D-04/D-05/D-07
+  > PARTIAL: Pure core (`src/core.ts`) implemented & tested at 9L scale; awaiting Compose runtime check.
 - [ ] **ALC-05** [P0] Run entity with `input_fingerprint` (hash of sorted inputs + capacity + config + algorithm version) and `output_fingerprint`; same fingerprint → return the existing run (idempotent, identical)
+  > PARTIAL: Implemented & unit tested; awaiting Compose verification.
 - [ ] **ALC-06** [P0] Write results to a **run-scoped staging table**, validate invariants in SQL, then atomically promote (`current_run` pointer) — no partial allocation is ever visible
+  > PARTIAL: Staging table + pre-promotion invariant verification implemented; awaiting Compose verification.
 - [ ] **ALC-07** [P0] Single run at a time per exam cycle (advisory lock)
+  > PARTIAL: Advisory lock helper ready (`@parikshahub/db`); awaiting Compose PG check.
 - [ ] **ALC-08** [P0] Emit `allocation.run.completed.v1` + per-candidate `allocation.seat.assigned.v1` (chunked bulk outbox)
+  > PARTIAL: Outbox event emission implemented; awaiting Compose verification.
 - [ ] **ALC-09** [P0] Property-based tests on the core: never over capacity, each candidate ≤ 1 seat, deterministic under input permutation, accessibility need always met when capacity exists, first-preference monotonicity
+  > PARTIAL: `fast-check` property suite passes in `allocation.test.ts`; awaiting Compose `tools test` run.
 - [ ] **ALC-10** [P0] Test at scale (SC-02): ≥ 9 lakh synthetic applicants in the runner, run twice, identical `output_fingerprint`
+  > PARTIAL: 900,000-applicant determinism passes in `allocation.test.ts`; awaiting scenario runner integration (`TST-04`).
 - [ ] **ALC-11** [P1] Fairness report: share getting preference 1/2/3/overflow, per-district fill %, unmet-need list (must be empty)
 - [ ] **ALC-12** [P1] Overflow and `UNALLOCATED` worklist for the controller
 - [ ] **ALC-13** [P1] **Centre cancellation** `POST /centres/:id/cancel`: compute the minimal move set (only candidates of the cancelled centre-shifts), same preference order excluding the cancelled centre, deterministic, idempotent
@@ -450,14 +460,23 @@ docs/
 ## 14. `parikshahub_admitcard_svc` — admit cards, runs, priority lanes (ADM)
 
 - [ ] **ADM-01** [P0] Schema: `cards` (candidate, version, status `PENDING|ISSUED|SUPERSEDED|WITHDRAWN`, `inputs_hash`, object key), `generation_runs`, `run_partitions`, `jobs`
+  > PARTIAL: `migrations/001_init.sql` created with single-ISSUED partial index; awaiting Compose verification.
 - [ ] **ADM-02** [P0] Card identity = hash of inputs (seat assignment version, photo version, details version, template version); `UNIQUE(candidate, inputs_hash)` → regeneration is idempotent
+  > PARTIAL: Implemented & unit tested; awaiting Compose verification.
 - [ ] **ADM-03** [P0] Deterministic write-once object key `cards/{exam}/{candidate}/{inputs_hash}.pdf`; PDFs only in object storage
+  > PARTIAL: Implemented via `@parikshahub/storage` `StorageKeys.admitCard`; awaiting MinIO runtime check.
 - [ ] **ADM-04** [P0] PDF render (pdfkit): photo, name, roll no, centre, shift, seat, instructions, QR
+  > PARTIAL: `renderAdmitCardPdf` implemented & verified (`%PDF` header); awaiting Compose verification.
 - [ ] **ADM-05** [P0] QR token: Ed25519-signed `{cardId, candidate, version, kid}`; verify URL `/v/{token}`
+  > PARTIAL: Implemented & signature-verified in `admitcard.test.ts`; awaiting Compose verification.
 - [ ] **ADM-06** [P0] **Bulk run coordinator**: split candidates into chunks, publish chunk messages to the **bulk lane**, track progress per partition
+  > PARTIAL: Partitioned coordinator implemented & tested; RabbitMQ bulk lane wiring pending Compose.
 - [ ] **ADM-07** [P0] Chunk **lease + heartbeat**; sweeper requeues expired leases; worker acks only after commit
+  > PARTIAL: Lease, heartbeat, and sweeper implemented & tested with VirtualClock; awaiting Compose verification.
 - [ ] **ADM-08** [P0] **Completeness check**: expected count == issued count with no duplicates before `admitcard.run.completed.v1` (SC-04)
+  > PARTIAL: Implemented & unit tested; awaiting Compose verification.
 - [ ] **ADM-09** [P0] Test (SC-04): kill a worker halfway, run still finishes: no gaps, no duplicates (asserted by SQL)
+  > PARTIAL: Simulated worker crash recovery passes in `admitcard.test.ts`; awaiting live container kill test in Compose.
 - [ ] **ADM-10** [P1] **Priority lanes**: `render.urgent` and `render.bulk` queues; dedicated urgent workers; test that an urgent job finishes while a ≥1 lakh bulk backlog exists
 - [ ] **ADM-11** [P1] Photo update → single-candidate request on the **urgent lane**; supersede old version; collapse repeated requests (latest wins) — SC-05
 - [ ] **ADM-12** [P1] Seat change / centre cancellation → immediately mark the old card `SUPERSEDED` (emit `admitcard.card.invalidated.v1` **before** the new card exists), then enqueue urgent regeneration — SC-03

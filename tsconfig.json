@@ -28,6 +28,8 @@
     { "path": "services/parikshahub_gateway_svc" },
     { "path": "services/parikshahub_registration_svc" },
     { "path": "services/parikshahub_payments_svc" },
+    { "path": "services/parikshahub_allocation_svc" },
+    { "path": "services/parikshahub_admitcard_svc" },
     { "path": "simulators/parikshahub_sim_payment_svc" }
   ]
 }

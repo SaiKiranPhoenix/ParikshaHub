@@ -40,3 +40,5 @@
 | `pino` + `prom-client` | `@parikshahub/telemetry`, all services | High-throughput structured JSON logging with path-based PII redaction + Prometheus metrics scraping | Winston (slower JSON serialization; weaker redaction) |
 | `ioredis` | `control`, `gateway`, `query`, `notification`, `admitcard` | Mature Node Redis client with pipelining, pub/sub, and Lua script execution for distributed token buckets & release pointers | `node-redis` (heavier TS type wrappers for Lua commands) |
 | `supertest` | Unit/integration test devDep | In-process Express HTTP assertion without binding ephemeral sockets | Live-port polling in unit tests (slower, port collisions) |
+| `pdfkit` + `qrcode` | `parikshahub_admitcard_svc` | In-process PDF generation + QR PNG embedding for 9-lakh scale without headless Chromium memory/process overhead | Puppeteer / Playwright PDF rendering (too slow and RAM-heavy for 9L cards) |
+| `fast-check` | `allocation`, `payments`, `scoring`, `merit`, `scanning` tests | Property-based testing with shrinking and seed replay for core invariants | Example-only unit tests (miss permutation & interleaving edge cases) |
