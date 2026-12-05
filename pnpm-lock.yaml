@@ -119,6 +119,16 @@ importers:
         specifier: ^7.1.0
         version: 7.3.2(supports-color@7.2.0)
 
+  packages/@parikshahub/circuit:
+    dependencies:
+      '@parikshahub/clock':
+        specifier: workspace:*
+        version: link:../clock
+    devDependencies:
+      vitest:
+        specifier: ^3.1.1
+        version: 3.2.7(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(supports-color@7.2.0)(tsx@4.23.15)
+
   packages/@parikshahub/clock: {}
 
   packages/@parikshahub/config:
@@ -240,6 +250,16 @@ importers:
         specifier: ^8.14.1
         version: 8.23.1
 
+  packages/@parikshahub/lease:
+    dependencies:
+      '@parikshahub/clock':
+        specifier: workspace:*
+        version: link:../clock
+    devDependencies:
+      vitest:
+        specifier: ^3.1.1
+        version: 3.2.7(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(supports-color@7.2.0)(tsx@4.23.15)
+
   packages/@parikshahub/marks:
     dependencies:
       decimal.js:
@@ -289,6 +309,16 @@ importers:
         specifier: ^0.10.6
         version: 0.10.8
 
+  packages/@parikshahub/ratelimit:
+    dependencies:
+      '@parikshahub/clock':
+        specifier: workspace:*
+        version: link:../clock
+    devDependencies:
+      vitest:
+        specifier: ^3.1.1
+        version: 3.2.7(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(supports-color@7.2.0)(tsx@4.23.15)
+
   packages/@parikshahub/storage:
     dependencies:
       '@aws-sdk/client-s3':
@@ -324,6 +354,22 @@ importers:
       '@parikshahub/marks':
         specifier: workspace:*
         version: link:../marks
+
+  packages/@parikshahub/upcasters:
+    dependencies:
+      '@parikshahub/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@parikshahub/events':
+        specifier: workspace:*
+        version: link:../events
+    devDependencies:
+      '@parikshahub/clock':
+        specifier: workspace:*
+        version: link:../clock
+      vitest:
+        specifier: ^3.1.1
+        version: 3.2.7(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(supports-color@7.2.0)(tsx@4.23.15)
 
   services/parikshahub_admitcard_svc:
     dependencies:

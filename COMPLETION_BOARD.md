@@ -268,10 +268,10 @@ docs/
 - [x] **PKG-16** [P0] `crypto`: Ed25519 sign/verify with `kid`, JWKS build/parse, HMAC, SHA-256, hash-chain helper, constant-time compare
 - [x] **PKG-17** [P0] `authz`: JWT verification, role/permission helpers, row-ownership helpers
 - [x] **PKG-18** [P0] `testkit`: virtual clock, builders/factories (applicant, centre, sheet…), event capture, wait-for-eventually helper, invariant checker hooks, seeded PRNG
-- [ ] **PKG-19** [P1] `upcasters`: registry to upgrade older event versions to current shape on consume
-- [ ] **PKG-20** [P1] `circuit`: circuit breaker + bulkhead + retry-with-jitter for outbound calls
-- [ ] **PKG-21** [P1] `ratelimit`: Redis token-bucket (Lua, atomic), distributed, with fake-clock support
-- [ ] **PKG-22** [P1] `lease`: DB/Redis lease with heartbeat and expiry for long jobs (chunk ownership)
+- [x] **PKG-19** [P1] `upcasters`: registry to upgrade older event versions to current shape on consume
+- [x] **PKG-20** [P1] `circuit`: circuit breaker + bulkhead + retry-with-jitter for outbound calls
+- [x] **PKG-21** [P1] `ratelimit`: Redis token-bucket (Lua, atomic), distributed, with fake-clock support
+- [x] **PKG-22** [P1] `lease`: DB/Redis lease with heartbeat and expiry for long jobs (chunk ownership)
 - [x] **PKG-23** [P0] Unit tests for every package; coverage threshold enforced for `outbox`, `inbox`, `idempotency`, `marks`, `crypto`
 
 ---
@@ -1057,7 +1057,7 @@ docs/
 |---|---|---|---|
 | 5. REQUIREMENTS & ANALYSIS (REQ) — `docs/requirements.md`, `docs/adr/` | 8 | 13 | 61.5% |
 | 6. REPOSITORY & DEVELOPER EXPERIENCE (REPO) | 8 | 13 | 61.5% |
-| 7. SHARED PACKAGES (PKG) — `packages/@parikshahub/*` | 19 | 23 | 82.6% |
+| 7. SHARED PACKAGES (PKG) — `packages/@parikshahub/*` | 23 | 23 | 100.0% |
 | 8. INFRASTRUCTURE & ONE-COMMAND ENVIRONMENT (INF) — `infra/`, `docker-compose.yml` | 0 | 23 | 0.0% |
 | 9. `parikshahub_gateway_svc` — edge API (GW) | 0 | 17 | 0.0% |
 | 10. `parikshahub_identity_svc` — users, roles, tokens (ID) | 0 | 15 | 0.0% |
@@ -1085,4 +1085,4 @@ docs/
 | 32. DOCUMENTATION DELIVERABLES (DOC) | 1 | 14 | 7.1% |
 | 33. LIVE-DEFENCE READINESS (INT) | 0 | 5 | 0.0% |
 | 34. FINAL SUBMISSION CHECKLIST (SUB) | 0 | 12 | 0.0% |
-| **TOTAL** | **36** | **516** | **7.0%** |
+| **TOTAL** | **40** | **516** | **7.8%** |
