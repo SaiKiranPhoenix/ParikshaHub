@@ -862,7 +862,9 @@ docs/
 ### Event versioning (scenario 17)
 - [ ] **XC-01** [P2] Compatibility rules documented: additive = same version; breaking = new `vN`; consumers ignore unknown fields
 - [ ] **XC-02** [P2] Pick one event whose shape changes (e.g. `allocation.seat.assigned` v1 `seat: string` → v2 `seat: {centre, shift, no, class}`); producer dual-publishes during migration
+  > PARTIAL: `AllocationSeatAssignedV1` + `AllocationSeatAssignedV2` schemas implemented in `@parikshahub/contracts`; producer dual-publish toggle pending.
 - [ ] **XC-03** [P2] Upcasters let a v2 consumer read v1 and a v1 consumer keep working; both run **side by side**; nothing breaks (SC-17)
+  > PARTIAL: Implemented `@parikshahub/upcasters` (`UpcasterRegistry`) & verified `SC-17` in unit & scenario runner; live multi-replica Compose test pending.
 - [ ] **XC-04** [P2] Contract tests fail the build if a published version's schema changes
 
 ### Reliability
@@ -927,25 +929,33 @@ docs/
 - [ ] **SC-04** [P0] **Admit cards for 9 lakh**: worker killed mid-run → run completes, no gaps, no duplicates
   > PARTIAL: Mid-run worker crash & lease recovery verified in `admitcard.test.ts` & scenario runner; real container-kill under Compose pending.
 - [ ] **SC-05** [P1] **Photo update**: only that candidate's card regenerated, jumps the bulk queue (urgent lane), old version invalid
+  > PARTIAL: Single-card reissue & immediate `SUPERSEDED` QR invalidation verified in scenario runner (`SC-05`); RabbitMQ urgent lane queue pending Compose.
 - [ ] **SC-06** [P1] **Thousands download while generating**: each sees their own state/position/ETA; no errors; no on-demand rendering; latency stays flat
+  > PARTIAL: Verified pre-rendered-only lookup during active bulk run in scenario runner (`SC-06`); high-concurrency HTTP soak pending Compose/k6.
 - [ ] **SC-07** [P0] **Hub upload**: broken at 40% then resumed; another hub uploads the same batch twice → no loss, no duplicates
   > PARTIAL: Verified in `scanning.test.ts` & scenario runner; Compose stack execution pending.
 - [ ] **SC-08** [P1] **3,000 unreadable sheets**: review queue; machine-read sheets keep scoring; normalisation/publication wait (D-09) and the test proves exactly when
-- [ ] **SC-09** [P1] **12,000 objections paid**: upheld refunded exactly once, rejected none, totals reconcile in the ledger
+  > PARTIAL: Verified in scenario runner (`SC-08`: readable scored immediately while `D-09` blocks normalisation with review pending); 3k scale Compose run pending.
+- [ ] **SC-09** [P1] **12,000 objections paid**: upheld refunded once, rejected none, totals reconcile in the ledger
+  > PARTIAL: Paid objection dedupe & exact `upheld`/`rejected` refund emission verified in `SC-09`; 12k ledger settlement benchmark pending Compose.
 - [ ] **SC-10** [P0] **Revised key (3 answers changed, 1 dropped)**: every affected sheet rescored, normalisation recomputed, each candidate can see why their marks changed
   > PARTIAL: Verified in `scoring.test.ts` & scenario runner; Compose stack execution pending.
 - [ ] **SC-11** [P1] **Rescoring crash**: scoring worker killed halfway through 3 lakh sheets → finishes, no duplicates/gaps
+  > PARTIAL: Lease-expiry recovery mid-rescore chunk verified in `scoring.test.ts` & scenario runner (`SC-11`); live 3L container-kill pending Compose.
 - [ ] **SC-12** [P1] **Result minute**: nothing visible before T, all visible at T for everyone, lookups healthy at peak with scoring/merit/results services stopped
   > PARTIAL: Embargo flip at `T-1s` vs `T` & query isolation verified in `query.test.ts` & scenario runner; Compose container-stop check pending.
 - [ ] **SC-13** [P1] **9 lakh notifications via a 100/s vendor dropping 2%**: unreached found and reached by another channel, **zero duplicates per channel**, coverage = 100%
   > PARTIAL: Scaled waterfall + 2% silent drop + crash `UNKNOWN` recovery verified in `notification.test.ts` with 100% coverage & zero per-channel duplicates; full 9L benchmark pending.
 - [ ] **SC-14** [P2] **Post-publication normalisation error**: corrected revision r2, ranks change, all affected departments notified including one down for a day, candidates see the reason
+  > PARTIAL: Revision r2 delivery + Ed25519 signature + 24h downtime catch-up verified in `department.test.ts` & scenario runner (`SC-14`); Compose integration pending.
 - [ ] **SC-15** [P2] **Late/out-of-order attendance**: converges to the right state; sheet for an absent candidate flagged, not scored; late correction releases it
   > PARTIAL: Convergent folding & late PRESENT sheet release verified in `attendance.test.ts`; Compose integration pending.
 - [ ] **SC-16** [P1] **Corrupt image**: quarantined, nothing behind it blocked, someone is told
   > PARTIAL: Corrupt OMR quarantine & unblocked queue verified in `scanning.test.ts` & scenario runner; staff notification & Compose check pending.
 - [ ] **SC-17** [P2] **Event shape change**: old and new versions side by side, nothing breaks
+  > PARTIAL: Verified `allocation.seat.assigned.v1 -> v2` via `UpcasterRegistry` in `@parikshahub/upcasters` & scenario runner (`SC-17`); dual-consumer Compose check pending.
 - [ ] **SC-18** [P2] **Merit list deleted**: rebuilt from history, content hash identical to the published list
+  > PARTIAL: Replay from `AuditService` matching SHA-256 ranklist hash verified in scenario runner (`SC-18`); live Compose DB-wipe check pending.
 
 ### 29b. Invariant tests (each has a SQL/API checker + at least one adversarial test)
 
