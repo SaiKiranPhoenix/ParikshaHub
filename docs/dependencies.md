@@ -42,3 +42,6 @@
 | `supertest` | Unit/integration test devDep | In-process Express HTTP assertion without binding ephemeral sockets | Live-port polling in unit tests (slower, port collisions) |
 | `pdfkit` + `qrcode` | `parikshahub_admitcard_svc` | In-process PDF generation + QR PNG embedding for 9-lakh scale without headless Chromium memory/process overhead | Puppeteer / Playwright PDF rendering (too slow and RAM-heavy for 9L cards) |
 | `fast-check` | `allocation`, `payments`, `scoring`, `merit`, `scanning` tests | Property-based testing with shrinking and seed replay for core invariants | Example-only unit tests (miss permutation & interleaving edge cases) |
+| `react` + `react-dom` + `vite` + `@vitejs/plugin-react` | `apps/parikshahub_ui` | Brief mandates React + Vite SPA served statically with zero Node at runtime | Next.js (unnecessary SSR runtime complexity for static Nginx edge bundle) |
+| `react-router-dom` + `@tanstack/react-query` | `apps/parikshahub_ui` | Role-guarded client routing and polling/refresh-aware server state | Ad-hoc `useEffect` fetch hooks (duplicated caching and polling boilerplate) |
+| `tailwindcss` + `@tailwindcss/vite` | `apps/parikshahub_ui` | Zero-runtime utility CSS directly matching Vite 6 pipeline | Custom hand-written CSS stylesheets (slower UI iteration) |

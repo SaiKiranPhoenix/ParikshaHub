@@ -38,6 +38,7 @@
     { "path": "services/parikshahub_query_svc" },
     { "path": "simulators/parikshahub_sim_payment_svc" },
     { "path": "simulators/parikshahub_sim_hub_svc" },
+    { "path": "apps/parikshahub_ui" },
     { "path": "tools/parikshahub_scenarios" }
   ]
 }
