@@ -31,6 +31,8 @@
     { "path": "services/parikshahub_allocation_svc" },
     { "path": "services/parikshahub_admitcard_svc" },
     { "path": "services/parikshahub_scanning_svc" },
+    { "path": "services/parikshahub_answerkey_svc" },
+    { "path": "services/parikshahub_scoring_svc" },
     { "path": "simulators/parikshahub_sim_payment_svc" },
     { "path": "simulators/parikshahub_sim_hub_svc" }
   ]
