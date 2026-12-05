@@ -1,0 +1,38 @@
+{
+  "name": "@parikshahub/parikshahub_scenarios",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/cli.js",
+  "bin": {
+    "scenarios": "dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "run": "node dist/cli.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@parikshahub/clock": "workspace:*",
+    "@parikshahub/crypto": "workspace:*",
+    "@parikshahub/events": "workspace:*",
+    "@parikshahub/marks": "workspace:*",
+    "@parikshahub/parikshahub_admitcard_svc": "workspace:*",
+    "@parikshahub/parikshahub_allocation_svc": "workspace:*",
+    "@parikshahub/parikshahub_answerkey_svc": "workspace:*",
+    "@parikshahub/parikshahub_control_svc": "workspace:*",
+    "@parikshahub/parikshahub_merit_svc": "workspace:*",
+    "@parikshahub/parikshahub_payments_svc": "workspace:*",
+    "@parikshahub/parikshahub_query_svc": "workspace:*",
+    "@parikshahub/parikshahub_registration_svc": "workspace:*",
+    "@parikshahub/parikshahub_results_svc": "workspace:*",
+    "@parikshahub/parikshahub_scanning_svc": "workspace:*",
+    "@parikshahub/parikshahub_scoring_svc": "workspace:*",
+    "@parikshahub/parikshahub_sim_hub_svc": "workspace:*",
+    "@parikshahub/parikshahub_sim_payment_svc": "workspace:*",
+    "@parikshahub/testkit": "workspace:*"
+  },
+  "devDependencies": {
+    "vitest": "^3.1.1"
+  }
+}

@@ -4,6 +4,11 @@
   "private": true,
   "type": "module",
   "main": "dist/index.js",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./service": { "types": "./dist/service.d.ts", "default": "./dist/service.js" },
+    "./core": { "types": "./dist/core.d.ts", "default": "./dist/core.js" }
+  },
   "scripts": {
     "build": "tsc -b",
     "dev": "tsx watch src/index.ts",

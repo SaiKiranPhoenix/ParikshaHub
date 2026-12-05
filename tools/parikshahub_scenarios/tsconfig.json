@@ -1,0 +1,28 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "src"
+  },
+  "include": ["src/**/*"],
+  "references": [
+    { "path": "../../packages/@parikshahub/clock" },
+    { "path": "../../packages/@parikshahub/crypto" },
+    { "path": "../../packages/@parikshahub/events" },
+    { "path": "../../packages/@parikshahub/marks" },
+    { "path": "../../packages/@parikshahub/testkit" },
+    { "path": "../../services/parikshahub_admitcard_svc" },
+    { "path": "../../services/parikshahub_allocation_svc" },
+    { "path": "../../services/parikshahub_answerkey_svc" },
+    { "path": "../../services/parikshahub_control_svc" },
+    { "path": "../../services/parikshahub_merit_svc" },
+    { "path": "../../services/parikshahub_payments_svc" },
+    { "path": "../../services/parikshahub_query_svc" },
+    { "path": "../../services/parikshahub_registration_svc" },
+    { "path": "../../services/parikshahub_results_svc" },
+    { "path": "../../services/parikshahub_scanning_svc" },
+    { "path": "../../services/parikshahub_scoring_svc" },
+    { "path": "../../simulators/parikshahub_sim_hub_svc" },
+    { "path": "../../simulators/parikshahub_sim_payment_svc" }
+  ]
+}
