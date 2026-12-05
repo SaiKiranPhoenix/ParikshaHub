@@ -43,6 +43,7 @@
   },
   "devDependencies": {
     "@parikshahub/telemetry": "workspace:*",
+    "fast-check": "^3.23.2",
     "supertest": "^7.1.0",
     "vitest": "^3.1.1"
   }
