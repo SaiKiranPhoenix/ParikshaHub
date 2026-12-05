@@ -1,0 +1,35 @@
+{
+  email off
+  admin off
+}
+
+:80 {
+  encode zstd gzip
+
+  request_body {
+    max_size 64MB
+  }
+
+  header {
+    X-Content-Type-Options "nosniff"
+    X-Frame-Options "DENY"
+    Referrer-Policy "strict-origin-when-cross-origin"
+    -Server
+  }
+
+  handle /api/* {
+    reverse_proxy parikshahub-gateway-svc:3000
+  }
+
+  handle /v/* {
+    reverse_proxy parikshahub-gateway-svc:3000
+  }
+
+  handle /docs* {
+    reverse_proxy parikshahub-gateway-svc:3000
+  }
+
+  handle {
+    reverse_proxy parikshahub-ui:80
+  }
+}
