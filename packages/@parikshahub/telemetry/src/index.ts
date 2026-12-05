@@ -7,6 +7,7 @@ export type Logger = PinoLogger;
 export interface CreateLoggerOptions {
   service: string;
   level?: string;
+  destination?: pino.DestinationStream;
 }
 
 const PII_REDACT_PATHS = [
@@ -30,7 +31,7 @@ const PII_REDACT_PATHS = [
 ];
 
 export function createLogger(options: CreateLoggerOptions): Logger {
-  return pino({
+  const opts: pino.LoggerOptions = {
     name: options.service,
     level: options.level ?? process.env.LOG_LEVEL ?? 'info',
     redact: {
@@ -38,7 +39,8 @@ export function createLogger(options: CreateLoggerOptions): Logger {
       censor: '[REDACTED]'
     },
     base: { service: options.service }
-  });
+  };
+  return options.destination ? pino(opts, options.destination) : pino(opts);
 }
 
 export function childLogger(

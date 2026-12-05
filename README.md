@@ -111,12 +111,23 @@ Available on `/login` with one-click Fill buttons (local dev accounts seeded by 
 | [docs/adr/README.md](./docs/adr/README.md) | Architecture Decision Records (`ADR-001`..`ADR-013`) |
 | [docs/openapi.yaml](./docs/openapi.yaml) | Public, candidate, hub, department, and staff OpenAPI 3.1 contract generated from Zod |
 | [docs/events.md](./docs/events.md) | Complete 42-event catalogue, RabbitMQ queues/retries/DLQs, and Ed25519 department verification |
+| [docs/operations.md](./docs/operations.md) | Deployed topology, queue drain math, bottlenecks ("what breaks first"), release plans, runbooks |
+| [docs/security.md](./docs/security.md) | PII inventory (`REQ-10`), assumptions log (`REQ-11`), STRIDE threat model (`REQ-12`) |
 | [docs/dependencies.md](./docs/dependencies.md) | Approved dependencies, infrastructure choices, and rejected alternatives |
 | [docs/ai-usage.md](./docs/ai-usage.md) | Module-by-module AI generation and human verification log |
 
 ---
 
-## 7. Operational & Environment Status Notes
+## 7. Contributing (`REPO-11`: Adding a Service, Event, or Migration)
+
+1. **Git Discipline:** Never commit directly to `main` or `develop`. Create a dedicated kebab-case branch from `develop`, use Conventional Commits (`<= 100` char header), update [COMPLETION_BOARD.md](./COMPLETION_BOARD.md), run `node tools/board_progress/index.mjs --write`, and merge `--no-ff` back into `develop`.
+2. **Add a Service:** Run `pnpm create:service <name>`, register the package in root `tsconfig.json`, and configure its dedicated DB/role in `infra/postgres/init-databases.sh` and `docker-compose.yml`. Always inject `Clock` (`@parikshahub/clock`); never use `Date.now()` or `new Date()`.
+3. **Add or Version an Event:** Define the Zod schema ending in `.v<N>` in `packages/@parikshahub/contracts`, bind queue routing in `infra/rabbitmq/definitions.json`, document it in `docs/events.md`, and register any consumer upgrade path in `@parikshahub/upcasters`.
+4. **Add a Migration:** Place forward SQL migrations in `services/<svc>/migrations/NNN_*.sql`; follow expand/contract discipline so rolling upgrades never break active consumers.
+
+---
+
+## 8. Operational & Environment Status Notes
 
 - **URLs:** Public deployment URL and walkthrough video URL will be added upon VM provisioning (`OPS-01`..`OPS-04`, `VID-04`).
 - **Docker Compose Verification:** Compose topology is validated via `docker compose config -q`; full multi-container live verification awaits a running Docker daemon (`COMPLETION_BOARD.md` tracks runtime items honestly as unticked until verified live).
