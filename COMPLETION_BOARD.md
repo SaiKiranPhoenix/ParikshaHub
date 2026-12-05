@@ -279,9 +279,9 @@ docs/
 ## 8. INFRASTRUCTURE & ONE-COMMAND ENVIRONMENT (INF) — `infra/`, `docker-compose.yml`
 
 - [ ] **INF-01** [P0] Root `docker-compose.yml`: every service, worker, Postgres, Redis ×2, RabbitMQ, MinIO, simulators, UI, edge; **`docker compose up --build` is the one command** from a fresh clone
-  > PARTIAL: Root `docker-compose.yml` created with Postgres, dual Redis, RabbitMQ, MinIO, Mailpit, obs, tools, and initial core services; validated via `docker compose config`. Domain services & runtime `up --build` pending.
+  > PARTIAL: Root `docker-compose.yml` updated with all P0 services, simulators (`sim-payment`, `sim-hub`), static Nginx `parikshahub-ui`, `caddy` reverse proxy, `tools`, `scenarios`, and `obs`; validated via `docker compose config -q`. Runtime `up --build` pending Docker daemon.
 - [ ] **INF-02** [P0] Compose profiles: `core`, `sims`, `obs`, `ui`, `tools`, `loadtest`; default `up` starts the whole platform with demo data
-  > PARTIAL: `obs` and `tools` profiles added; `sims`, `ui`, `loadtest` pending their respective services.
+  > PARTIAL: Default stack + `obs`, `tools`, and `scenarios` profiles wired and validated; `loadtest` + P1 services pending.
 - [ ] **INF-03** [P0] Postgres init script: create database **and** least-privilege role per service (a service role cannot connect to another service's DB)
   > PARTIAL: `infra/postgres/init-databases.sh` created for all 16 databases and least-privilege roles; pending live container verification.
 - [ ] **INF-04** [P0] One-shot `migrator` jobs run each service's migrations before it starts (`depends_on: service_completed_successfully`)
@@ -294,10 +294,13 @@ docs/
 - [ ] **INF-08** [P0] Healthchecks + readiness on all containers; `depends_on` with health conditions; restart policy `unless-stopped`
 - [ ] **INF-09** [P0] Seed container: demo data via real APIs/events (small by default; flag for large)
 - [ ] **INF-10** [P0] `tools` container (Node + pnpm + k6 CLI/or separate image) so **tests, scenario runner and load test run without installing anything**: `docker compose run --rm tools test`, `... scenarios run all`, `... loadtest`
+  > PARTIAL: `tools` and `scenarios` services wired in `docker-compose.yml`; k6 container image & live Docker execution pending.
 - [ ] **INF-11** [P0] Scale any worker: `docker compose up -d --scale parikshahub-scoring-worker=3`; every worker is stateless and safe to run N copies; documented in README
+  > PARTIAL: Stateless scaling configured cleanly (no host ports bound on `admitcard`, `scoring`, `query`) and documented in `README.md`; live `--scale` test pending Docker daemon.
 - [ ] **INF-12** [P0] Stop/kill/restart one component without touching the rest: documented commands + scripts; each component restarts cleanly and rejoins
 - [ ] **INF-13** [P1] Observability stack in `obs` profile: OTel collector, Jaeger, Prometheus, Grafana (provisioned datasource + dashboards), RabbitMQ prometheus plugin
 - [ ] **INF-14** [P1] Edge: Caddy (TLS, HTTP/2, compression, static UI, reverse proxy to gateway, security headers, request-size limits)
+  > PARTIAL: `caddy` container & `infra/caddy/Caddyfile` wired for static UI and API gateway; live TLS/domain verification pending.
 - [ ] **INF-15** [P1] Resource limits/reservations per container so a laptop can run it; documented minimum RAM
 - [ ] **INF-16** [P1] Mailpit container as email sink (the third notification channel, justified in ADR)
 - [ ] **INF-17** [P1] Ops sidecar with Docker socket (restricted, `sysops` only) so the control plane and scenario runner can kill/restart containers; clearly flagged as a demo/ops facility
@@ -960,10 +963,12 @@ docs/
 ## 32. DOCUMENTATION DELIVERABLES (DOC)
 
 - [ ] **DOC-01** [P0] `README.md`: one-command setup from a fresh clone; how to run tests, scenario runner, load test; **how to scale a worker**; demo logins; live URL; video link; index of docs
+  > PARTIAL: Updated `README.md` with setup, test/scenario commands, worker scaling, all 12 demo logins, and docs index; live URL & video link pending deployment.
 - [ ] **DOC-02** [P0] `docs/solution.md`: derived requirements; conflicts and open questions with decisions (section 4 above, expanded); architecture diagram (Mermaid); service and worker boundaries with reasons; decision records; **table of which scenarios pass and which do not**; known bugs and limitations; **where AI was used and how its output was checked**
 - [ ] **DOC-03** [P1] Sequence diagrams for key flows (payment, allocation + cancel, admit-card run, sheet → score → rescore, publish, notification waterfall, department delivery)
 - [ ] **DOC-04** [P0] `docs/openapi.yaml`: every public and department endpoint, generated from Zod contracts, linted (Spectral), examples included
-- [ ] **DOC-05** [P0] `docs/events.md`: catalogue of **every event and queue** — message shape, version, producer, consumers, retry rule, DLQ — including **how a department verifies a notification**
+  > PARTIAL: Generated `docs/openapi.yaml` from `@parikshahub/contracts` via `tools/generate-openapi.mjs` with schemas and examples; Spectral CLI linting pending.
+- [x] **DOC-05** [P0] `docs/events.md`: catalogue of **every event and queue** — message shape, version, producer, consumers, retry rule, DLQ — including **how a department verifies a notification**
 - [ ] **DOC-06** [P1] `docs/operations.md` (see OPS-11)
 - [ ] **DOC-07** [P1] ER diagrams per service; data-ownership table
 - [ ] **DOC-08** [P1] ADR index; assumptions log; threat model; invariant → mechanism table
@@ -1036,7 +1041,7 @@ docs/
 | 29. TESTING (TST) — everything runs in containers | 0 | 41 | 0.0% |
 | 30. LOAD TESTS (LOAD) — `tools/parikshahub_loadtest` | 0 | 8 | 0.0% |
 | 31. DEPLOYMENT & OPERATIONS (OPS) | 0 | 15 | 0.0% |
-| 32. DOCUMENTATION DELIVERABLES (DOC) | 0 | 14 | 0.0% |
+| 32. DOCUMENTATION DELIVERABLES (DOC) | 1 | 14 | 7.1% |
 | 33. LIVE-DEFENCE READINESS (INT) | 0 | 5 | 0.0% |
 | 34. FINAL SUBMISSION CHECKLIST (SUB) | 0 | 12 | 0.0% |
-| **TOTAL** | **35** | **516** | **6.8%** |
+| **TOTAL** | **36** | **516** | **7.0%** |
