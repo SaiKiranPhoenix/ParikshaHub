@@ -37,6 +37,10 @@ export interface RateLimitRuleConfig {
   refillPerSec: number;
 }
 
+export interface GatewayRedisClient extends RedisEvalClient {
+  get?(key: string): Promise<string | null>;
+}
+
 export interface GatewayDeps {
   serviceName: string;
   clock: Clock;
@@ -48,7 +52,7 @@ export interface GatewayDeps {
   fetchImpl?: typeof fetch;
   hubTokens?: Map<string, string>;
   deptKeys?: Map<string, string>;
-  redisState?: RedisEvalClient;
+  redisState?: GatewayRedisClient;
   rateLimitConfig?: Partial<Record<RateLimitClass, RateLimitRuleConfig>>;
   circuitBreakerOptions?: {
     failureThreshold?: number;
@@ -373,9 +377,10 @@ async function authenticateJwt(req: Request, jwksCache: JwksCache, deps: Gateway
     });
   }
   const token = auth.slice('Bearer '.length).trim();
+  let principal;
   try {
     const jwks = await jwksCache.getJwks(false);
-    return verifyEd25519Jwt(token, {
+    principal = verifyEd25519Jwt(token, {
       jwks,
       iss: deps.jwtIssuer,
       aud: deps.jwtAudience,
@@ -383,13 +388,30 @@ async function authenticateJwt(req: Request, jwksCache: JwksCache, deps: Gateway
     });
   } catch {
     const jwks = await jwksCache.getJwks(true);
-    return verifyEd25519Jwt(token, {
+    principal = verifyEd25519Jwt(token, {
       jwks,
       iss: deps.jwtIssuer,
       aud: deps.jwtAudience,
       clock: deps.clock
     });
   }
+
+  // ID-10: Check Redis session revocation cutoff set by POST /auth/logout-all
+  if (deps.redisState?.get) {
+    const revokedAfterRaw = await deps.redisState.get(`id:revoked_after:${principal.sub}`);
+    if (revokedAfterRaw !== null) {
+      const revokedAfterSec = Number.parseInt(revokedAfterRaw, 10);
+      if (Number.isFinite(revokedAfterSec) && principal.iat <= revokedAfterSec) {
+        throw new HttpProblemError({
+          status: 401,
+          title: 'Session Revoked',
+          detail: 'Session has been logged out; please re-authenticate'
+        });
+      }
+    }
+  }
+
+  return principal;
 }
 
 function clientIp(req: Request): string {

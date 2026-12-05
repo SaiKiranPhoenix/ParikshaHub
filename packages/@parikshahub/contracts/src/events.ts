@@ -483,6 +483,21 @@ export const DepartmentDeliveryAcknowledgedV1 = z.object({
   acknowledgedAt: IsoDateTimeSchema
 });
 
+export const IdentityUserCreatedV1 = z.object({
+  userId: UuidSchema,
+  role: RoleSchema,
+  loginType: z.enum(['OTP', 'STAFF']),
+  createdAt: IsoDateTimeSchema
+});
+
+export const IdentityRoleChangedV1 = z.object({
+  userId: UuidSchema,
+  previousRole: RoleSchema,
+  newRole: RoleSchema,
+  changedBy: z.string().min(1),
+  changedAt: IsoDateTimeSchema
+});
+
 export const ControlClockChangedV1 = z.object({
   nowMs: z.number().int().nonnegative(),
   frozen: z.boolean(),
@@ -549,6 +564,8 @@ export const EVENT_SCHEMAS = {
   'results.revision.published.v1': ResultsRevisionPublishedV1,
   'notification.delivery.state-changed.v1': NotificationDeliveryStateChangedV1,
   'department.delivery.acknowledged.v1': DepartmentDeliveryAcknowledgedV1,
+  'identity.user.created.v1': IdentityUserCreatedV1,
+  'identity.role.changed.v1': IdentityRoleChangedV1,
   'control.clock.changed.v1': ControlClockChangedV1,
   'control.exam-config.published.v1': ControlExamConfigPublishedV1
 } as const;

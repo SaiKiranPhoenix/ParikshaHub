@@ -1,4 +1,4 @@
-import type { Role } from '@parikshahub/contracts';
+import { RoleSchema, type Role } from '@parikshahub/contracts';
 
 export type UpstreamKey =
   | 'identity'
@@ -146,6 +146,16 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     roles: ['candidate']
   },
 
+  // Authenticated session logout-all across any role (ID-10)
+  {
+    prefix: '/api/auth/logout-all',
+    stripPrefix: '/api',
+    upstream: 'identity',
+    authMode: 'JWT',
+    rateLimitClass: 'AUTH_USER',
+    roles: RoleSchema.options
+  },
+
   // Hub routes (per-hub token or JWT hub role)
   {
     prefix: '/api/hub/scanning',
@@ -167,6 +177,14 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
   },
 
   // Staff routes (fine-grained per domain)
+  {
+    prefix: '/api/staff/identity',
+    stripPrefix: '/api/staff/identity',
+    upstream: 'identity',
+    authMode: 'JWT',
+    rateLimitClass: 'AUTH_USER',
+    roles: ['sysops', 'admin']
+  },
   {
     prefix: '/api/staff/control',
     stripPrefix: '/api/staff/control',

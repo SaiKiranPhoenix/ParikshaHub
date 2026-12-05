@@ -23,6 +23,7 @@
     "@parikshahub/outbox": "workspace:*",
     "@parikshahub/telemetry": "workspace:*",
     "express": "^5.1.0",
+    "ioredis": "^5.4.2",
     "pg": "^8.14.1",
     "zod": "^3.24.2"
   },
