@@ -44,6 +44,25 @@ CREATE TABLE IF NOT EXISTS otp_challenges (
   locked_until TIMESTAMPTZ
 );
 
+CREATE TABLE IF NOT EXISTS service_principals (
+  principal_id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL CHECK (kind IN ('HUB', 'DEPARTMENT')),
+  secret_hash TEXT NOT NULL,
+  version INTEGER NOT NULL DEFAULT 1,
+  status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'REVOKED')),
+  updated_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS login_audit_events (
+  id UUID PRIMARY KEY,
+  event_type TEXT NOT NULL,
+  principal_ref TEXT NOT NULL,
+  role TEXT,
+  outcome TEXT NOT NULL,
+  correlation_id TEXT NOT NULL,
+  occurred_at TIMESTAMPTZ NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS outbox_events (
   seq BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   id UUID NOT NULL UNIQUE,

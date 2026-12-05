@@ -375,16 +375,24 @@ docs/
 - [ ] **ID-05** [P0] Ed25519-signed short-lived access JWT + rotating refresh token with reuse detection; JWKS endpoint with `kid`
   > PARTIAL: Implemented + unit tested; awaiting Compose runtime verification.
 - [ ] **ID-06** [P0] **Demo accounts: one login per role** seeded (credentials listed in README and on the login page of the demo)
-  > PARTIAL: Seeded in `identity_svc` (`DEMO_ACCOUNTS`); README/UI login page pending.
+  > PARTIAL: Seeded in `identity_svc` (`DEMO_ACCOUNTS`) and listed in `README.md` + UI `/login`; awaiting Compose runtime verification.
 - [ ] **ID-07** [P1] Hub principals (30 hubs) with rotatable credentials
+  > PARTIAL: 30 hub principals (`HUB_01..HUB_30`), `POST /auth/hub/verify`, and `POST /principals/hubs/:hubId/rotate` implemented & tested (`identity.test.ts`); Compose PG verification pending.
 - [ ] **ID-08** [P1] Department principals, API credentials, rotate/revoke
+  > PARTIAL: 40 department principals (`DEPT_01..DEPT_40`), `POST /auth/department/verify`, rotate, and revoke implemented & tested (`identity.test.ts`); Compose PG verification pending.
 - [ ] **ID-09** [P1] Permission matrix document generated from the policy table
+  > PARTIAL: `tools/generate-permission-matrix.mjs` generates `docs/permissions.md` from `ROUTE_POLICIES` & `RoleSchema` (`identity.test.ts` verified); Compose verification pending.
 - [ ] **ID-10** [P1] Session revocation list in `redis-state`; logout-all
+  > PARTIAL: `POST /auth/logout-all` (`id:revoked_after:<userId>` in `redis-state`) + refresh revocation + gateway edge check implemented & tested (`identity.test.ts`); live Redis Compose check pending.
 - [ ] **ID-11** [P1] Login audit events; brute-force protection
+  > PARTIAL: 5-failure 15-minute brute-force lockout + PII-free `login_audit_events` (`GET /audit/logins`) implemented & tested (`identity.test.ts`); Compose PG verification pending.
 - [ ] **ID-12** [P1] Events via outbox: `identity.user.created.v1`, `identity.role.changed.v1`
+  > PARTIAL: Added schemas to `@parikshahub/contracts` and outbox emission (`enqueueOutboxEvent` + `emittedEvents`) on user create & role change (`identity.test.ts` verified); live RabbitMQ outbox relay pending.
 - [ ] **ID-13** [P2] Key rotation procedure with overlap window and test
+  > PARTIAL: `POST /keys/rotate` with `overlapWindowMs` JWKS pruning implemented & tested (`identity.test.ts`); Compose verification pending.
 - [ ] **ID-14** [P3] TOTP second factor for staff roles
 - [ ] **ID-15** [P1] Tests: token tampering, expiry (virtual clock), refresh reuse, role escalation attempts
+  > PARTIAL: All tampering, VirtualClock expiry, refresh reuse, role escalation, brute-force, logout-all, and key overlap suites pass in `identity.test.ts`; Compose verification pending.
 
 ## 11. `parikshahub_registration_svc` — applicants and applications (REG)
 

@@ -6,12 +6,15 @@ import type { Role } from '@parikshahub/contracts';
 import {
   buildJwks,
   generateEd25519KeyPair,
+  hmacSha256Hex,
   sha256Hex,
   type Ed25519KeyPair,
   type Jwks
 } from '@parikshahub/crypto';
+import { buildEventEnvelope, type EventEnvelope } from '@parikshahub/events';
 import { HttpProblemError } from '@parikshahub/http';
 import { newUuidV7 } from '@parikshahub/ids';
+import { enqueueOutboxEvent } from '@parikshahub/outbox';
 
 export interface UserAccount {
   id: string;
@@ -39,6 +42,51 @@ interface OtpChallenge {
   expiresAtMs: number;
   lockedUntilMs: number | null;
   requestTimestampsMs: number[];
+}
+
+interface LoginAttemptTracker {
+  failuresMs: number[];
+  lockedUntilMs: number | null;
+}
+
+interface ManagedSigningKey {
+  key: Ed25519KeyPair;
+  createdAtMs: number;
+  expiresAtMs: number | null;
+}
+
+export interface ServicePrincipalRecord {
+  principalId: string;
+  kind: 'HUB' | 'DEPARTMENT';
+  secretHash: string;
+  version: number;
+  status: 'ACTIVE' | 'REVOKED';
+  updatedAt: string;
+}
+
+export interface LoginAuditRecord {
+  id: string;
+  eventType:
+    | 'LOGIN_SUCCESS'
+    | 'LOGIN_FAILURE'
+    | 'LOGIN_LOCKED'
+    | 'OTP_REQUESTED'
+    | 'OTP_VERIFIED'
+    | 'REFRESH_REUSE_DETECTED'
+    | 'LOGOUT_ALL'
+    | 'KEY_ROTATED'
+    | 'PRINCIPAL_ROTATED'
+    | 'PRINCIPAL_REVOKED';
+  principalRef: string;
+  role: string | null;
+  outcome: 'ALLOWED' | 'DENIED' | 'REVOKED' | 'ROTATED';
+  correlationId: string;
+  occurredAt: string;
+}
+
+export interface IdentityRedisClient {
+  get(key: string): Promise<string | null>;
+  set(key: string, value: string, secondsToken: 'EX', seconds: number): Promise<unknown>;
 }
 
 export interface DemoAccountCredential {
@@ -101,7 +149,13 @@ export class IdentityService {
   private readonly refreshTokens = new Map<string, RefreshTokenRecord>();
   private readonly otpChallenges = new Map<string, OtpChallenge>();
   private readonly devOtpInbox = new Map<string, Array<{ otp: string; sentAt: string }>>();
-  private readonly keys: Ed25519KeyPair[] = [];
+  private readonly staffLoginAttempts = new Map<string, LoginAttemptTracker>();
+  private readonly revokedAfterSecByUser = new Map<string, number>();
+  private readonly servicePrincipals = new Map<string, ServicePrincipalRecord>();
+  private readonly loginAuditEvents: LoginAuditRecord[] = [];
+  private readonly emittedEvents: EventEnvelope[] = [];
+  private readonly keys: ManagedSigningKey[] = [];
+  private readonly keyOverlapMs: number;
 
   constructor(
     private readonly options: {
@@ -109,34 +163,207 @@ export class IdentityService {
       jwtIssuer: string;
       jwtAudience: string;
       otpDevEcho: boolean;
+      hubTokenSalt?: string;
+      keyOverlapMs?: number;
       pool?: Pool;
+      redisState?: IdentityRedisClient;
     }
   ) {
-    const initialKid = `kid-${newUuidV7(options.clock.nowMs()).slice(0, 8)}`;
-    this.keys.push(generateEd25519KeyPair(initialKid));
+    this.keyOverlapMs = options.keyOverlapMs ?? 3_600_000;
+    const nowMs = options.clock.nowMs();
+    const initialKid = `kid-${newUuidV7(nowMs).slice(0, 8)}`;
+    this.keys.push({
+      key: generateEd25519KeyPair(initialKid),
+      createdAtMs: nowMs,
+      expiresAtMs: null
+    });
+    this.seedDefaultServicePrincipals();
   }
 
   getClock(): Clock {
     return this.options.clock;
   }
 
+  getEmittedEvents(): readonly EventEnvelope[] {
+    return this.emittedEvents;
+  }
+
+  getLoginAuditEvents(): readonly LoginAuditRecord[] {
+    return this.loginAuditEvents;
+  }
+
+  private pruneExpiredKeys(): void {
+    const nowMs = this.options.clock.nowMs();
+    while (this.keys.length > 1) {
+      const oldest = this.keys[0];
+      if (oldest && oldest.expiresAtMs !== null && nowMs >= oldest.expiresAtMs) {
+        this.keys.shift();
+      } else {
+        break;
+      }
+    }
+  }
+
   getJwks(): Jwks {
-    return buildJwks(this.keys.map((k) => ({ kid: k.kid, publicKeyPem: k.publicKeyPem })));
+    this.pruneExpiredKeys();
+    return buildJwks(this.keys.map((k) => ({ kid: k.key.kid, publicKeyPem: k.key.publicKeyPem })));
   }
 
   getActiveKey(): Ed25519KeyPair {
     const active = this.keys[this.keys.length - 1];
     if (!active) throw new Error('No signing key available');
-    return active;
+    return active.key;
   }
 
-  rotateSigningKey(): string {
-    const newKid = `kid-${newUuidV7(this.options.clock.nowMs()).slice(0, 13)}`;
-    this.keys.push(generateEd25519KeyPair(newKid));
-    if (this.keys.length > 3) {
+  async rotateSigningKey(correlationId = 'key-rotate'): Promise<{
+    newKid: string;
+    activeKids: string[];
+    overlapWindowMs: number;
+  }> {
+    const nowMs = this.options.clock.nowMs();
+    const prev = this.keys[this.keys.length - 1];
+    if (prev && prev.expiresAtMs === null) {
+      prev.expiresAtMs = nowMs + this.keyOverlapMs;
+    }
+
+    const newKid = `kid-${newUuidV7(nowMs).slice(0, 13)}`;
+    this.keys.push({
+      key: generateEd25519KeyPair(newKid),
+      createdAtMs: nowMs,
+      expiresAtMs: null
+    });
+    this.pruneExpiredKeys();
+    if (this.keys.length > 4) {
       this.keys.shift();
     }
-    return newKid;
+
+    await this.recordAudit({
+      eventType: 'KEY_ROTATED',
+      principalRef: newKid,
+      role: null,
+      outcome: 'ROTATED',
+      correlationId
+    });
+
+    return {
+      newKid,
+      activeKids: this.keys.map((k) => k.key.kid),
+      overlapWindowMs: this.keyOverlapMs
+    };
+  }
+
+  private seedDefaultServicePrincipals(): void {
+    const salt = this.options.hubTokenSalt ?? 'dev_hub_token_salt_change_in_prod';
+    const nowIso = this.options.clock.nowIso();
+
+    for (let i = 1; i <= 30; i++) {
+      const hubId = `HUB_${String(i).padStart(2, '0')}`;
+      const rawToken = hmacSha256Hex(salt, hubId).slice(0, 32);
+      this.servicePrincipals.set(hubId, {
+        principalId: hubId,
+        kind: 'HUB',
+        secretHash: sha256Hex(rawToken),
+        version: 1,
+        status: 'ACTIVE',
+        updatedAt: nowIso
+      });
+    }
+
+    for (let i = 1; i <= 40; i++) {
+      const deptId = `DEPT_${String(i).padStart(2, '0')}`;
+      const rawKey = `dev-dept-key-${String(i).padStart(2, '0')}`;
+      this.servicePrincipals.set(deptId, {
+        principalId: deptId,
+        kind: 'DEPARTMENT',
+        secretHash: sha256Hex(rawKey),
+        version: 1,
+        status: 'ACTIVE',
+        updatedAt: nowIso
+      });
+    }
+  }
+
+  listServicePrincipals(kind?: 'HUB' | 'DEPARTMENT'): Array<Omit<ServicePrincipalRecord, 'secretHash'>> {
+    return Array.from(this.servicePrincipals.values())
+      .filter((p) => !kind || p.kind === kind)
+      .map(({ secretHash: _s, ...rest }) => rest);
+  }
+
+  verifyServicePrincipal(kind: 'HUB' | 'DEPARTMENT', principalId: string, secret: string): boolean {
+    const rec = this.servicePrincipals.get(principalId);
+    if (!rec || rec.kind !== kind || rec.status !== 'ACTIVE') {
+      return false;
+    }
+    const candidateHash = Buffer.from(sha256Hex(secret), 'utf8');
+    const storedHash = Buffer.from(rec.secretHash, 'utf8');
+    return candidateHash.length === storedHash.length && timingSafeEqual(candidateHash, storedHash);
+  }
+
+  async rotateServicePrincipal(
+    kind: 'HUB' | 'DEPARTMENT',
+    principalId: string,
+    correlationId = 'principal-rotate'
+  ): Promise<{ principalId: string; kind: 'HUB' | 'DEPARTMENT'; version: number; secret: string }> {
+    const rec = this.servicePrincipals.get(principalId);
+    if (!rec || rec.kind !== kind) {
+      throw new HttpProblemError({ status: 404, title: 'Principal Not Found' });
+    }
+    const secret = `${kind.toLowerCase()}_${randomBytes(18).toString('base64url')}`;
+    rec.secretHash = sha256Hex(secret);
+    rec.version += 1;
+    rec.status = 'ACTIVE';
+    rec.updatedAt = this.options.clock.nowIso();
+
+    if (this.options.pool) {
+      await this.options.pool.query(
+        `INSERT INTO service_principals (principal_id, kind, secret_hash, version, status, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6::timestamptz)
+         ON CONFLICT (principal_id) DO UPDATE
+         SET secret_hash = EXCLUDED.secret_hash, version = EXCLUDED.version,
+             status = EXCLUDED.status, updated_at = EXCLUDED.updated_at`,
+        [rec.principalId, rec.kind, rec.secretHash, rec.version, rec.status, rec.updatedAt]
+      );
+    }
+
+    await this.recordAudit({
+      eventType: 'PRINCIPAL_ROTATED',
+      principalRef: principalId,
+      role: kind === 'HUB' ? 'hub' : 'department',
+      outcome: 'ROTATED',
+      correlationId
+    });
+
+    return { principalId, kind, version: rec.version, secret };
+  }
+
+  async revokeServicePrincipal(
+    kind: 'HUB' | 'DEPARTMENT',
+    principalId: string,
+    correlationId = 'principal-revoke'
+  ): Promise<{ principalId: string; status: 'REVOKED' }> {
+    const rec = this.servicePrincipals.get(principalId);
+    if (!rec || rec.kind !== kind) {
+      throw new HttpProblemError({ status: 404, title: 'Principal Not Found' });
+    }
+    rec.status = 'REVOKED';
+    rec.updatedAt = this.options.clock.nowIso();
+
+    if (this.options.pool) {
+      await this.options.pool.query(
+        `UPDATE service_principals SET status = 'REVOKED', updated_at = $2::timestamptz WHERE principal_id = $1`,
+        [principalId, rec.updatedAt]
+      );
+    }
+
+    await this.recordAudit({
+      eventType: 'PRINCIPAL_REVOKED',
+      principalRef: principalId,
+      role: kind === 'HUB' ? 'hub' : 'department',
+      outcome: 'REVOKED',
+      correlationId
+    });
+
+    return { principalId, status: 'REVOKED' };
   }
 
   async seedDemoAccounts(): Promise<void> {
@@ -154,7 +381,7 @@ export class IdentityService {
           role: demo.role,
           passwordHash: null
         };
-        await this.upsertUser(user);
+        await this.upsertUser(user, 'demo-seed');
       } else {
         const user: UserAccount = {
           id: userId,
@@ -164,18 +391,34 @@ export class IdentityService {
           role: demo.role,
           passwordHash: hashPasswordArgon2id(demo.passwordOrHint)
         };
-        await this.upsertUser(user);
+        await this.upsertUser(user, 'demo-seed');
       }
     }
   }
 
-  async upsertUser(user: UserAccount): Promise<void> {
+  async upsertUser(user: UserAccount, correlationId = 'user-upsert'): Promise<void> {
     if (user.username && this.usersByUsername.has(user.username)) return;
     if (user.identifier && this.usersByIdentifier.has(user.identifier)) return;
 
     this.usersById.set(user.id, user);
     if (user.username) this.usersByUsername.set(user.username, user);
     if (user.identifier) this.usersByIdentifier.set(user.identifier, user);
+
+    const createdEnv = buildEventEnvelope({
+      type: 'identity.user.created.v1',
+      producer: 'parikshahub_identity_svc',
+      aggregateId: user.id,
+      aggregateVersion: 1,
+      correlationId,
+      clock: this.options.clock,
+      payload: {
+        userId: user.id,
+        role: user.role,
+        loginType: user.passwordHash ? 'STAFF' : 'OTP',
+        createdAt: this.options.clock.nowIso()
+      }
+    });
+    this.emittedEvents.push(createdEnv);
 
     if (this.options.pool) {
       const client = await this.options.pool.connect();
@@ -200,6 +443,7 @@ export class IdentityService {
            ON CONFLICT DO NOTHING`,
           [newUuidV7(this.options.clock.nowMs()), user.id, user.role, this.options.clock.nowIso()]
         );
+        await enqueueOutboxEvent(client, createdEnv);
         await client.query('COMMIT');
       } catch (err) {
         await client.query('ROLLBACK');
@@ -210,10 +454,73 @@ export class IdentityService {
     }
   }
 
-  requestOtp(identifier: string): { sent: true; expiresInSeconds: number } {
+  async changeUserRole(
+    userId: string,
+    newRole: Role,
+    changedBy: string,
+    correlationId = 'role-change'
+  ): Promise<UserAccount> {
+    const user = this.usersById.get(userId);
+    if (!user) {
+      throw new HttpProblemError({ status: 404, title: 'User Not Found' });
+    }
+    const previousRole = user.role;
+    user.role = newRole;
+
+    const roleEnv = buildEventEnvelope({
+      type: 'identity.role.changed.v1',
+      producer: 'parikshahub_identity_svc',
+      aggregateId: user.id,
+      aggregateVersion: 2,
+      correlationId,
+      clock: this.options.clock,
+      payload: {
+        userId: user.id,
+        previousRole,
+        newRole,
+        changedBy,
+        changedAt: this.options.clock.nowIso()
+      }
+    });
+    this.emittedEvents.push(roleEnv);
+
+    if (this.options.pool) {
+      const client = await this.options.pool.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query(
+          `INSERT INTO role_assignments (id, user_id, role, assigned_at)
+           VALUES ($1, $2, $3, $4::timestamptz)
+           ON CONFLICT DO NOTHING`,
+          [newUuidV7(this.options.clock.nowMs()), user.id, newRole, this.options.clock.nowIso()]
+        );
+        await enqueueOutboxEvent(client, roleEnv);
+        await client.query('COMMIT');
+      } catch (err) {
+        await client.query('ROLLBACK');
+        throw err;
+      } finally {
+        client.release();
+      }
+    }
+
+    return user;
+  }
+
+  async requestOtp(
+    identifier: string,
+    correlationId = 'otp-req'
+  ): Promise<{ sent: true; expiresInSeconds: number }> {
     const nowMs = this.options.clock.nowMs();
     const existing = this.otpChallenges.get(identifier);
     if (existing?.lockedUntilMs && nowMs < existing.lockedUntilMs) {
+      await this.recordAudit({
+        eventType: 'LOGIN_LOCKED',
+        principalRef: `otp:${identifier.slice(-4)}`,
+        role: 'candidate',
+        outcome: 'DENIED',
+        correlationId
+      });
       throw new HttpProblemError({
         status: 429,
         title: 'OTP Locked',
@@ -248,6 +555,14 @@ export class IdentityService {
       this.devOtpInbox.set(identifier, box);
     }
 
+    await this.recordAudit({
+      eventType: 'OTP_REQUESTED',
+      principalRef: `otp:${identifier.slice(-4)}`,
+      role: 'candidate',
+      outcome: 'ALLOWED',
+      correlationId
+    });
+
     return { sent: true, expiresInSeconds: 300 };
   }
 
@@ -258,10 +573,17 @@ export class IdentityService {
     return this.devOtpInbox.get(identifier) ?? [];
   }
 
-  async verifyOtp(identifier: string, otp: string) {
+  async verifyOtp(identifier: string, otp: string, correlationId = 'otp-verify') {
     const nowMs = this.options.clock.nowMs();
     const challenge = this.otpChallenges.get(identifier);
     if (!challenge) {
+      await this.recordAudit({
+        eventType: 'LOGIN_FAILURE',
+        principalRef: `otp:${identifier.slice(-4)}`,
+        role: 'candidate',
+        outcome: 'DENIED',
+        correlationId
+      });
       throw new HttpProblemError({ status: 401, title: 'Unauthorized', detail: 'Invalid OTP' });
     }
     if (challenge.lockedUntilMs && nowMs < challenge.lockedUntilMs) {
@@ -277,6 +599,13 @@ export class IdentityService {
       if (challenge.attempts >= 5) {
         challenge.lockedUntilMs = nowMs + 15 * 60 * 1000;
       }
+      await this.recordAudit({
+        eventType: 'LOGIN_FAILURE',
+        principalRef: `otp:${identifier.slice(-4)}`,
+        role: 'candidate',
+        outcome: 'DENIED',
+        correlationId
+      });
       throw new HttpProblemError({ status: 401, title: 'Unauthorized', detail: 'Invalid OTP' });
     }
 
@@ -292,21 +621,83 @@ export class IdentityService {
         role: 'candidate',
         passwordHash: null
       };
-      await this.upsertUser(user);
+      await this.upsertUser(user, correlationId);
     }
+
+    await this.recordAudit({
+      eventType: 'OTP_VERIFIED',
+      principalRef: user.id,
+      role: user.role,
+      outcome: 'ALLOWED',
+      correlationId
+    });
 
     return this.issueTokenPair(user);
   }
 
-  staffLogin(username: string, password: string) {
+  async staffLogin(username: string, password: string, correlationId = 'staff-login') {
+    const nowMs = this.options.clock.nowMs();
+    const tracker = this.staffLoginAttempts.get(username) ?? {
+      failuresMs: [],
+      lockedUntilMs: null
+    };
+
+    if (tracker.lockedUntilMs !== null && nowMs < tracker.lockedUntilMs) {
+      await this.recordAudit({
+        eventType: 'LOGIN_LOCKED',
+        principalRef: username,
+        role: null,
+        outcome: 'DENIED',
+        correlationId
+      });
+      throw new HttpProblemError({
+        status: 429,
+        title: 'Account Locked',
+        detail: 'Too many failed login attempts; retry after lockout window'
+      });
+    }
+
     const user = this.usersByUsername.get(username);
     if (!user?.passwordHash || !verifyPasswordArgon2id(password, user.passwordHash)) {
+      const windowStart = nowMs - 10 * 60 * 1000;
+      tracker.failuresMs = tracker.failuresMs.filter((t) => t >= windowStart);
+      tracker.failuresMs.push(nowMs);
+      if (tracker.failuresMs.length >= 5) {
+        tracker.lockedUntilMs = nowMs + 15 * 60 * 1000;
+      }
+      this.staffLoginAttempts.set(username, tracker);
+
+      await this.recordAudit({
+        eventType: tracker.lockedUntilMs ? 'LOGIN_LOCKED' : 'LOGIN_FAILURE',
+        principalRef: username,
+        role: user?.role ?? null,
+        outcome: 'DENIED',
+        correlationId
+      });
+
+      if (tracker.lockedUntilMs !== null && nowMs < tracker.lockedUntilMs) {
+        throw new HttpProblemError({
+          status: 429,
+          title: 'Account Locked',
+          detail: 'Too many failed login attempts; locked for 15 minutes'
+        });
+      }
+
       throw new HttpProblemError({
         status: 401,
         title: 'Unauthorized',
         detail: 'Invalid credentials'
       });
     }
+
+    this.staffLoginAttempts.delete(username);
+    await this.recordAudit({
+      eventType: 'LOGIN_SUCCESS',
+      principalRef: user.id,
+      role: user.role,
+      outcome: 'ALLOWED',
+      correlationId
+    });
     return this.issueTokenPair(user);
   }
 
@@ -350,7 +741,7 @@ export class IdentityService {
     };
   }
 
-  refresh(rawRefreshToken: string) {
+  async refresh(rawRefreshToken: string, correlationId = 'token-refresh') {
     const nowMs = this.options.clock.nowMs();
     const tokenHash = sha256Hex(rawRefreshToken);
     const rec = this.refreshTokens.get(tokenHash);
@@ -358,7 +749,11 @@ export class IdentityService {
       throw new HttpProblemError({ status: 401, title: 'Unauthorized', detail: 'Invalid refresh token' });
     }
     if (rec.revokedAtMs !== null || nowMs > rec.expiresAtMs) {
-      throw new HttpProblemError({ status: 401, title: 'Unauthorized', detail: 'Refresh token revoked or expired' });
+      throw new HttpProblemError({
+        status: 401,
+        title: 'Unauthorized',
+        detail: 'Refresh token revoked or expired'
+      });
     }
 
     // Reuse detection: if already used, revoke entire token family immediately!
@@ -368,6 +763,13 @@ export class IdentityService {
           item.revokedAtMs = nowMs;
         }
       }
+      await this.recordAudit({
+        eventType: 'REFRESH_REUSE_DETECTED',
+        principalRef: rec.userId,
+        role: null,
+        outcome: 'REVOKED',
+        correlationId
+      });
       throw new HttpProblemError({
         status: 401,
         title: 'Unauthorized',
@@ -381,5 +783,83 @@ export class IdentityService {
       throw new HttpProblemError({ status: 401, title: 'Unauthorized', detail: 'User not found' });
     }
     return this.issueTokenPair(user, rec.familyId);
+  }
+
+  /**
+   * Revokes all refresh tokens for userId and writes revocation timestamp to redis-state (ID-10).
+   */
+  async logoutAll(userId: string, correlationId = 'logout-all'): Promise<{
+    userId: string;
+    revokedRefreshCount: number;
+    revokedAfterSec: number;
+  }> {
+    const nowMs = this.options.clock.nowMs();
+    const revokedAfterSec = Math.floor(nowMs / 1000);
+    let revokedCount = 0;
+
+    for (const item of this.refreshTokens.values()) {
+      if (item.userId === userId && item.revokedAtMs === null) {
+        item.revokedAtMs = nowMs;
+        revokedCount += 1;
+      }
+    }
+
+    this.revokedAfterSecByUser.set(userId, revokedAfterSec);
+    if (this.options.redisState) {
+      await this.options.redisState.set(
+        `id:revoked_after:${userId}`,
+        String(revokedAfterSec),
+        'EX',
+        960
+      );
+    }
+
+    await this.recordAudit({
+      eventType: 'LOGOUT_ALL',
+      principalRef: userId,
+      role: this.usersById.get(userId)?.role ?? null,
+      outcome: 'REVOKED',
+      correlationId
+    });
+
+    return { userId, revokedRefreshCount: revokedCount, revokedAfterSec };
+  }
+
+  async isAccessTokenRevoked(userId: string, iatSec: number): Promise<boolean> {
+    let cutoff = this.revokedAfterSecByUser.get(userId);
+    if (cutoff === undefined && this.options.redisState) {
+      const raw = await this.options.redisState.get(`id:revoked_after:${userId}`);
+      if (raw !== null) {
+        cutoff = Number.parseInt(raw, 10);
+      }
+    }
+    return cutoff !== undefined && iatSec <= cutoff;
+  }
+
+  private async recordAudit(params: {
+    eventType: LoginAuditRecord['eventType'];
+    principalRef: string;
+    role: string | null;
+    outcome: LoginAuditRecord['outcome'];
+    correlationId: string;
+  }): Promise<void> {
+    const rec: LoginAuditRecord = {
+      id: newUuidV7(this.options.clock.nowMs()),
+      eventType: params.eventType,
+      principalRef: params.principalRef,
+      role: params.role,
+      outcome: params.outcome,
+      correlationId: params.correlationId,
+      occurredAt: this.options.clock.nowIso()
+    };
+    this.loginAuditEvents.push(rec);
+
+    if (this.options.pool) {
+      await this.options.pool.query(
+        `INSERT INTO login_audit_events (id, event_type, principal_ref, role, outcome, correlation_id, occurred_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7::timestamptz)`,
+        [rec.id, rec.eventType, rec.principalRef, rec.role, rec.outcome, rec.correlationId, rec.occurredAt]
+      );
+    }
   }
 }

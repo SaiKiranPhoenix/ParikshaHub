@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { Redis } from 'ioredis';
 import { RemoteClock, SystemClock } from '@parikshahub/clock';
 import { createDbPool, runSqlMigrations } from '@parikshahub/db';
 import { createLogger } from '@parikshahub/telemetry';
@@ -24,13 +25,16 @@ async function main() {
 
   const db = createDbPool(config.DATABASE_URL);
   await runSqlMigrations(db.pool, path.resolve(import.meta.dirname, '..', 'migrations'));
+  const redisState = config.REDIS_STATE_URL ? new Redis(config.REDIS_STATE_URL) : undefined;
 
   const identity = new IdentityService({
     clock,
     jwtIssuer: config.JWT_ISSUER,
     jwtAudience: config.JWT_AUDIENCE,
     otpDevEcho: config.OTP_DEV_ECHO,
-    pool: db.pool
+    hubTokenSalt: config.HUB_SHARED_TOKEN_SALT,
+    pool: db.pool,
+    redisState
   });
   await identity.seedDemoAccounts();
 
@@ -40,6 +44,7 @@ async function main() {
     logger,
     isReady: async () => {
       await db.ping();
+      if (redisState) await redisState.ping();
       return true;
     }
   });
@@ -52,7 +57,7 @@ async function main() {
     logger.info({ signal }, 'shutting down gracefully');
     if (clock instanceof RemoteClock) clock.stop();
     server.close(() => {
-      void db.close().then(() => process.exit(0));
+      void Promise.all([db.close(), redisState?.quit()]).then(() => process.exit(0));
     });
   };
 
