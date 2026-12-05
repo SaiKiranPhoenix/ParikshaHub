@@ -1,0 +1,14 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "src"
+  },
+  "include": ["src/**/*"],
+  "references": [
+    { "path": "../clock" },
+    { "path": "../contracts" },
+    { "path": "../crypto" },
+    { "path": "../http" }
+  ]
+}

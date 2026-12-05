@@ -16,11 +16,11 @@ export default tseslint.config(
   ...tseslint.configs.strictTypeChecked.map((cfg) => ({
     ...cfg,
     files: ['**/*.ts', '**/*.tsx'],
-    ignores: ['**/test/**', '**/*.test.ts', '**/*.spec.ts']
+    ignores: ['**/test/**', '**/*.test.ts', '**/*.spec.ts', 'vitest.config.ts']
   })),
   ...tseslint.configs.recommended.map((cfg) => ({
     ...cfg,
-    files: ['**/test/**/*.ts', '**/*.test.ts', '**/*.spec.ts']
+    files: ['**/test/**/*.ts', '**/*.test.ts', '**/*.spec.ts', 'vitest.config.ts']
   })),
   {
     files: ['**/test/**/*.ts', '**/*.test.ts', '**/*.spec.ts'],
@@ -43,7 +43,7 @@ export default tseslint.config(
   },
   {
     files: ['**/*.ts', '**/*.tsx'],
-    ignores: ['**/test/**', '**/*.test.ts', '**/*.spec.ts'],
+    ignores: ['**/test/**', '**/*.test.ts', '**/*.spec.ts', 'vitest.config.ts'],
     languageOptions: {
       parserOptions: {
         projectService: true,

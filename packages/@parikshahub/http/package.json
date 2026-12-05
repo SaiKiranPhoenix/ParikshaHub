@@ -1,0 +1,31 @@
+{
+  "name": "@parikshahub/http",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@parikshahub/clock": "workspace:*",
+    "@parikshahub/ids": "workspace:*",
+    "@parikshahub/telemetry": "workspace:*",
+    "express": "^5.1.0",
+    "helmet": "^8.1.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.1",
+    "@types/supertest": "^6.0.3",
+    "supertest": "^7.1.0"
+  }
+}
