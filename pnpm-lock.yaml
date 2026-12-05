@@ -1646,6 +1646,9 @@ importers:
       '@parikshahub/clock':
         specifier: workspace:*
         version: link:../../packages/@parikshahub/clock
+      '@parikshahub/contracts':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/contracts
       '@parikshahub/crypto':
         specifier: workspace:*
         version: link:../../packages/@parikshahub/crypto
@@ -1664,12 +1667,24 @@ importers:
       '@parikshahub/parikshahub_answerkey_svc':
         specifier: workspace:*
         version: link:../../services/parikshahub_answerkey_svc
+      '@parikshahub/parikshahub_attendance_svc':
+        specifier: workspace:*
+        version: link:../../services/parikshahub_attendance_svc
+      '@parikshahub/parikshahub_audit_svc':
+        specifier: workspace:*
+        version: link:../../services/parikshahub_audit_svc
       '@parikshahub/parikshahub_control_svc':
         specifier: workspace:*
         version: link:../../services/parikshahub_control_svc
+      '@parikshahub/parikshahub_department_svc':
+        specifier: workspace:*
+        version: link:../../services/parikshahub_department_svc
       '@parikshahub/parikshahub_merit_svc':
         specifier: workspace:*
         version: link:../../services/parikshahub_merit_svc
+      '@parikshahub/parikshahub_notification_svc':
+        specifier: workspace:*
+        version: link:../../services/parikshahub_notification_svc
       '@parikshahub/parikshahub_payments_svc':
         specifier: workspace:*
         version: link:../../services/parikshahub_payments_svc
@@ -1688,15 +1703,27 @@ importers:
       '@parikshahub/parikshahub_scoring_svc':
         specifier: workspace:*
         version: link:../../services/parikshahub_scoring_svc
+      '@parikshahub/parikshahub_sim_department_svc':
+        specifier: workspace:*
+        version: link:../../simulators/parikshahub_sim_department_svc
       '@parikshahub/parikshahub_sim_hub_svc':
         specifier: workspace:*
         version: link:../../simulators/parikshahub_sim_hub_svc
       '@parikshahub/parikshahub_sim_payment_svc':
         specifier: workspace:*
         version: link:../../simulators/parikshahub_sim_payment_svc
+      '@parikshahub/parikshahub_sim_sms_svc':
+        specifier: workspace:*
+        version: link:../../simulators/parikshahub_sim_sms_svc
+      '@parikshahub/parikshahub_sim_whatsapp_svc':
+        specifier: workspace:*
+        version: link:../../simulators/parikshahub_sim_whatsapp_svc
       '@parikshahub/testkit':
         specifier: workspace:*
         version: link:../../packages/@parikshahub/testkit
+      '@parikshahub/upcasters':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/upcasters
     devDependencies:
       vitest:
         specifier: ^3.1.1
