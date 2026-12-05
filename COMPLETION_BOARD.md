@@ -842,16 +842,22 @@ docs/
 - [ ] **UI-09** [P1] Public pages: result lookup (roll no + DOB), "results at HH:MM" countdown driven by server time, QR verify page
   > PARTIAL: Public result lookup, server-clock display, and `/verify` + `/v/:token` QR pages implemented; live integration pending.
 - [ ] **UI-10** [P1] Controller console: run allocation, stats, fairness, unmet needs, run diff, centre list, **cancel centre**, overflow worklist
+  > PARTIAL: Controller allocation dry-run / live trigger card built in `StaffConsolePage.tsx`; detailed overflow/centre-cancel UI pending.
 - [ ] **UI-11** [P1] Finance console: payments search, mismatches, force re-query, refunds, daily totals, CSV export
+  > PARTIAL: Finance stale-attempt reconciliation trigger built in `StaffConsolePage.tsx`; mismatch table & CSV export pending.
 - [ ] **UI-12** [P1] Scanning-ops console: batches per hub, progress, missing items, quarantine list, shift completeness
 - [ ] **UI-13** [P1] **Reviewer workbench**: image viewer, machine guess, correct answers, claim/lease timer, next task
 - [ ] **UI-14** [P1] Subject-expert console: key editor, four-eyes approval, grouped objections, decisions, diff preview
 - [ ] **UI-15** [P1] Chairman console: readiness gates (green/red with evidence), schedule publication minute, approve revision, revision list
+  > PARTIAL: Audit/revision verification trigger added in `StaffConsolePage.tsx`; gate matrix UI pending.
 - [ ] **UI-16** [P1] Department portal: selected list, revision diffs, delivery/ack status, **verification helper** (paste a webhook, check signature)
+  > PARTIAL: Webhook payload SHA-256 verification helper & department catch-up client added in `StaffConsolePage.tsx`; full delivery table pending.
 - [ ] **UI-17** [P1] Helpdesk 360: look up a candidate → admit-card status, payment, notifications, mark-change explanation (masked PII)
 - [ ] **UI-18** [P1] Sysops console: **virtual clock control**, queue depths, DLQ viewer/replay, component health, **kill/restart buttons**, simulator switches, invariant monitor, notification campaign dashboard
+  > PARTIAL: VirtualClock advance/freeze/resume & Audit hash-chain verifier built in `StaffConsolePage.tsx`; queue depth/DLQ UI pending.
 - [ ] **UI-19** [P2] Trace explorer: paste a correlation id → causal timeline across services
 - [ ] **UI-20** [P2] Error boundaries, skeleton/empty states, a11y basics (labels, keyboard, contrast), i18n scaffolding (English + one regional language)
+  > PARTIAL: Added React `ErrorBoundary`, accessible ARIA labels & status regions in `parikshahub_ui`; i18n locale switch pending.
 - [ ] **UI-21** [P2] Playwright smoke test: apply → pay → view admit card → result lookup
 - [ ] **UI-22** [P1] Built as static assets served by the edge container (no Node at runtime)
   > PARTIAL: Multi-stage Nginx static Dockerfile + SPA `nginx.conf` implemented and Vite bundle built (`dist/`); container image build pending Docker daemon.

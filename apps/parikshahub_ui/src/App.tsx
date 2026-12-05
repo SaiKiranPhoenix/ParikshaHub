@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import type { Role } from '@parikshahub/contracts';
 import { AuthProvider, useAuth } from './auth/AuthContext.js';
+import { ErrorBoundary } from './components/ErrorBoundary.js';
 import { CandidatePortalPage } from './pages/CandidatePortalPage.js';
 import { LoginPage } from './pages/LoginPage.js';
 import { ResultLookupPage, VerifyQrPage } from './pages/PublicLookupPage.js';
@@ -140,9 +141,11 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <BrowserRouter>
-          <AppShell />
-        </BrowserRouter>
+        <ErrorBoundary>
+          <BrowserRouter>
+            <AppShell />
+          </BrowserRouter>
+        </ErrorBoundary>
       </AuthProvider>
     </QueryClientProvider>
   );
