@@ -595,14 +595,23 @@ docs/
 ## 19. `parikshahub_merit_svc` — normalisation, ranking, selection (MRT)
 
 - [ ] **MRT-01** [P0] Schema: `norm_runs`, `shift_stats`, `normalised_marks`, `rank_lists` (content hash), `ranks`, `selections`, `policies` (versioned)
+  > PARTIAL: `migrations/001_init.sql` created; awaiting Compose verification.
 - [ ] **MRT-02** [P0] Normalisation **policy as versioned data** (`norm_v1`: SD type, pooling, rounding, tie-breakers), interpreted — never hard-coded
+  > PARTIAL: Policy table & runtime interpreter implemented; awaiting Compose verification.
 - [ ] **MRT-03** [P0] Preconditions (D-09): refuse unless every sheet in every shift is terminal for the final KeySet and attendance is closed
+  > PARTIAL: Implemented & unit tested (`merit.test.ts`); awaiting Compose verification.
 - [ ] **MRT-04** [P0] Stats via exact integer sums (n, Σx, Σx²) per shift and overall (BigInt/`decimal.js`); map-reduce friendly; deterministic regardless of order
+  > PARTIAL: Implemented & property-tested (`merit.test.ts`); awaiting Compose verification.
 - [ ] **MRT-05** [P0] `normalised = (raw − shift mean) ÷ shift SD × overall SD + overall mean`, decimal arithmetic, round half-up to 2 dp at the end; zero-variance guard
+  > PARTIAL: Implemented & tested in `@parikshahub/marks` + `merit_svc`; awaiting Compose verification.
 - [ ] **MRT-06** [P0] Property tests vs an independent rational-arithmetic reference
+  > PARTIAL: Permutation invariance property tests pass; independent rational oracle comparison pending.
 - [ ] **MRT-07** [P0] Emit `merit.normalisation.completed.v1` with policy version, stats, and a content hash
+  > PARTIAL: Implemented & tested; awaiting Compose verification.
 - [ ] **MRT-08** [P1] Ranking: normalised desc → fewer wrong answers → earlier DOB → shared rank for exact ties (D-23); deterministic display order by roll no
+  > PARTIAL: Implemented & unit tested; awaiting Compose verification.
 - [ ] **MRT-09** [P1] Selection per post with vacancies (serial dictatorship over ranked post choices); reservation categories configurable (P2)
+  > PARTIAL: Serial dictatorship selection implemented & tested; reservation categories pending.
 - [ ] **MRT-10** [P1] Immutable merit versions; `merit.ranklist.built.v1` and `merit.selection.decided.v1` with hashes
 - [ ] **MRT-11** [P1] Per-candidate **calculation breakdown** (raw, shift mean/SD, overall mean/SD, formula, result, rank) for helpdesk and candidate
 - [ ] **MRT-12** [P2] **Rebuild merit list from history**: CLI + endpoint replays `scoring.sheet.scored.v1` (final key) and candidate attributes from the audit ledger → same pure function → compare content hash with the published list (SC-18)
@@ -613,11 +622,17 @@ docs/
 ## 20. `parikshahub_results_svc` — publication, revisions, pipelines (RES)
 
 - [ ] **RES-01** [P0] Schema: `result_sets`, `result_revisions` (number, parent, reason, content hash, previous hash, status, publishAt), `result_items`, `publication_gates`, `pipeline_runs`
+  > PARTIAL: `migrations/001_init.sql` created with immutability trigger (`INV-07`); awaiting Compose verification.
 - [ ] **RES-02** [P0] **Publication gate evaluator** (INV-6): all sheets scored against the **final** KeySet, zero pending review / unresolved withheld, attendance closed, norm run on the same KeySet, merit list built; returns evidence; any failure blocks
+  > PARTIAL: Implemented & tested (`results.test.ts`); awaiting Compose verification.
 - [ ] **RES-03** [P0] Stage a revision as `STAGED` (hidden), content-hashed, written to object storage as compressed shards
+  > PARTIAL: Gzip shard staging + hash chain implemented & tested; awaiting MinIO Compose verification.
 - [ ] **RES-04** [P0] Scheduled publication by a scheduler worker using `Clock`; flips a **single `release_pointer`**; emits `results.result-set.published.v1`; exactly once even with multiple scheduler replicas (advisory lock + unique fire row)
+  > PARTIAL: Clock-driven scheduler & single-flip pointer implemented & tested; multi-replica advisory lock verification pending Compose.
 - [ ] **RES-05** [P1] Pre-warm: tells query svc to load the staged revision into its hidden keys before T; verify counts and hash
+  > PARTIAL: `prewarmStagedResults` implemented in `query_svc`; cross-service RabbitMQ/HTTP pre-warm trigger pending Compose.
 - [ ] **RES-06** [P1] Test (SC-12): with a virtual clock, nothing readable at T−1 s, everything readable at T for all replicas
+  > PARTIAL: Verified in `query.test.ts`; multi-replica Compose test pending.
 - [ ] **RES-07** [P1] **Revision flow** (`POST /revisions` {reason, basis}) → gates → stage → publish → `results.revision.published.v1` with affected-department scoping
 - [ ] **RES-08** [P1] Immutability: DB triggers deny UPDATE/DELETE on published rows; hash-chain verify endpoint (INV-7)
 - [ ] **RES-09** [P1] Chairman four-eyes approval before publish; audited
@@ -670,16 +685,23 @@ docs/
 ## 23. `parikshahub_query_svc` — read models: lookups, QR checks, admit-card status (QRY)
 
 - [ ] **QRY-01** [P0] Own Postgres (`parikshahub_query`) + Redis; **no synchronous calls to any other service**
+  > PARTIAL: Zero upstream HTTP/DB calls enforced; Compose runtime check pending.
 - [ ] **QRY-02** [P0] Projection framework: consume events (inbox dedupe, `aggregateVersion` ordering, upcasters), idempotent upserts into read tables and Redis docs, checkpoint per projection
+  > PARTIAL: Idempotent `applyEvent` projection implemented & tested; RabbitMQ consumer loop pending Compose.
 - [ ] **QRY-03** [P0] Projections: application status, seat + admit-card status/download pointer, QR verify, result lookup (current revision + revision history), explanation docs
+  > PARTIAL: Core P0 projections implemented; explanation doc projection pending.
 - [ ] **QRY-04** [P1] **Result lookup** by roll no + DOB (hashed compare, constant time); same response for not-found vs wrong DOB; returns only the caller's own data (INV-10)
+  > PARTIAL: Implemented & tested (`query.test.ts`); awaiting Compose verification.
 - [ ] **QRY-05** [P1] **Embargo-aware serving**: reads `release_pointer` (Redis + short in-process TTL via pub/sub invalidation) **and** `Clock`; before T returns "not yet" with no data; flips for all replicas within ≤1 s of T
+  > PARTIAL: Pointer + Clock embargo gate implemented & tested; multi-replica pub/sub pending Compose.
 - [ ] **QRY-06** [P1] Hot path: in-process LRU, Redis pipelining, precomputed JSON bytes, compression, keep-alive, load shedding (`503` + `Retry-After`), request coalescing
 - [ ] **QRY-07** [P1] Pre-warm loader for the staged revision (hidden keys) with count/hash verification
 - [ ] **QRY-08** [P1] Test (SC-12): **stop scoring, merit, results, notification services — lookups keep working at peak**
 - [ ] **QRY-09** [P1] **Rebuild**: truncate/blue-green → replay history from the audit ledger → catch up → swap, without downtime
 - [ ] **QRY-10** [P1] QR verify endpoint: local signature check + current status from projection; response = validity + masked minimal data (no photo/DOB); `VALID | SUPERSEDED | WITHDRAWN | UNKNOWN`
+  > PARTIAL: Implemented & tested (`query.test.ts`); awaiting Compose verification.
 - [ ] **QRY-11** [P1] Invalidation propagation: `admitcard.card.invalidated.v1` updates the projection immediately; **measured lag documented** (INV-8)
+  > PARTIAL: Immediate projection update implemented & tested; Compose lag measurement pending.
 - [ ] **QRY-12** [P1] Projection-lag metric, `x-parikshahub-projected-at` freshness header, alert on lag
 - [ ] **QRY-13** [P1] Helpdesk 360 view: admit-card status, payment state, notification status, mark-change explanation (role-gated, masked PII, access audited)
 - [ ] **QRY-14** [P1] SSE/polling endpoint for candidate progress
