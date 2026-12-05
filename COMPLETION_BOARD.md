@@ -222,9 +222,9 @@ docs/
 - [x] **REQ-07** [P0] Scenario → services → events → test table (SC-01…18)
 - [x] **REQ-08** [P0] Glossary (roll number, shift, KeySet, revision, lane, seat class, hub, batch, sheet serial)
 - [x] **REQ-09** [P0] ADRs (short decision records) for: broker, DB isolation, ORM, outbox/inbox, ids, time, signing, notification waterfall, normalisation policy, allocation algorithm, read models, deployment, Express choice
-- [ ] **REQ-10** [P1] PII inventory and data classification per field (who may see, retention, encryption)
-- [ ] **REQ-11** [P1] Assumptions log: "what we'd do differently with real data"
-- [ ] **REQ-12** [P1] Threat model (STRIDE) for gateway, hub upload, department webhooks, result lookup, QR verify
+- [x] **REQ-10** [P1] PII inventory and data classification per field (who may see, retention, encryption)
+- [x] **REQ-11** [P1] Assumptions log: "what we'd do differently with real data"
+- [x] **REQ-12** [P1] Threat model (STRIDE) for gateway, hub upload, department webhooks, result lookup, QR verify
 - [ ] **REQ-13** [P2] Capacity model spreadsheet: queue drain times per worker count for admit cards, scoring, notifications
 
 ---
@@ -241,8 +241,9 @@ docs/
 - [x] **REPO-07** [P0] Service template (generator script) so each service starts from the same skeleton: config, http, db, outbox, inbox, health, metrics, graceful shutdown
 - [x] **REPO-08** [P0] `docs/dependencies.md` log; `docs/ai-usage.md` log
 - [ ] **REPO-09** [P1] Dependabot/renovate config, `pnpm audit` in CI
+  > PARTIAL: `.github/dependabot.yml` added; GitHub Actions run pending remote push.
 - [ ] **REPO-10** [P1] Secret scanning (gitleaks) pre-commit and CI
-- [ ] **REPO-11** [P1] `CONTRIBUTING.md`-style section in README: how to add a service, an event, a migration
+- [x] **REPO-11** [P1] `CONTRIBUTING.md`-style section in README: how to add a service, an event, a migration
 - [x] **REPO-12** [P0] `tools/board_progress`: parses `PRODUCT_COMPLETION_BOARD.md`, prints counts and % per section and per tier, non-zero exit if a ticked item has a `BLOCKED` note
 - [ ] **REPO-13** [P2] Optional convenience `Makefile` / `run.sh` that only wraps `docker compose` (never required)
 
@@ -885,9 +886,11 @@ docs/
 
 ### Security & privacy
 - [ ] **XC-17** [P1] Deny-by-default authZ everywhere; ownership checks on every candidate resource (INV-10 test suite with horizontal-access attempts)
+  > PARTIAL: Gateway deny-by-default `ROUTE_POLICIES` & Supertest horizontal IDOR suite (`invariants_and_security.test.ts`) verified; full multi-service Compose sweep pending.
 - [ ] **XC-18** [P1] Input validation on every boundary (Zod); body-size and rate limits; no stack traces to clients
 - [ ] **XC-19** [P1] Short-TTL presigned URLs; buckets private; no public object listing
 - [ ] **XC-20** [P1] No PII in logs, traces, metrics labels, or error messages (test with a log-scraper)
+  > PARTIAL: PII log-scraper unit test verifies `@parikshahub/telemetry` Pino redaction (`invariants_and_security.test.ts`); container log verification pending Compose.
 - [ ] **XC-21** [P1] Synthetic data only; secrets only via env; `.env.example` complete
 - [ ] **XC-22** [P2] Security headers/CSP at the edge; dependency audit clean or documented; CORS locked to the UI origin
 - [ ] **XC-23** [P2] Result-lookup abuse protection (enumeration resistance, per-IP + per-roll rate limits)
@@ -904,6 +907,7 @@ docs/
 - [ ] **TST-01** [P0] Vitest in every package/service; `docker compose run --rm tools test` runs the whole suite
 - [ ] **TST-02** [P0] Integration tests against real Postgres/Redis/RabbitMQ/MinIO from compose (not mocks)
 - [ ] **TST-03** [P1] Contract tests: REST DTOs and event payloads vs `@parikshahub/contracts`; consumer-driven checks per consumer
+  > PARTIAL: DTO & 42-event schema contract tests verified (`contracts.test.ts` + `invariants_and_security.test.ts`); Compose verification pending.
 - [ ] **TST-04** [P0] **Scenario runner** `tools/parikshahub_scenarios`: `docker compose run --rm scenarios run <id|all> --seed <n> [--scale small|medium|large] [--target <url>]`
   > PARTIAL: Implemented CLI & in-process runner + `--target` HTTP smoke check (`node tools/parikshahub_scenarios/dist/cli.js run all --seed 42 --scale small`); Compose `scenarios` service wiring pending.
 - [ ] **TST-05** [P0] Runner phases: arrange (isolated exam cycle + seed) → act (drive APIs, inject faults, kill containers) → wait (convergence with timeouts, virtual clock) → assert (scenario checks **plus all INV-1…10**) → report (human + JSON, non-zero exit on failure)
@@ -913,9 +917,11 @@ docs/
 - [ ] **TST-07** [P1] Runner can target the **live public deployment** on demand (read-only safe checks + isolated cycle)
 - [ ] **TST-08** [P1] Runner extensibility: declarative scenario definitions so reviewers' own scenarios can be added without code changes to the runner core
 - [ ] **TST-09** [P1] Invariant checker library: each INV is checked both through the service's `/internal/invariants` and through black-box public/department APIs
+  > PARTIAL: `/internal/invariants` endpoints implemented & tested across services (`invariants_and_security.test.ts`); Compose black-box runner integration pending.
 - [ ] **TST-10** [P1] **Property-based / model-based tests** (fast-check) with shrinking and seed replay: INV-1 (payments), INV-2/INV-3 (allocation + cancellation), INV-4 (scanning + scoring), INV-9 (notifications), read-model rebuild equivalence
 - [ ] **TST-11** [P1] Chaos tests: for each component, kill during load → expected behaviour table verified (see XC and ops doc)
 - [ ] **TST-12** [P1] CI pipeline runs lint, typecheck, unit, integration and a fast scenario subset on every push
+  > PARTIAL: Added `.github/workflows/ci.yml` running build, lint, typecheck, Vitest, scenarios, and Compose config check; GitHub remote run pending push.
 - [ ] **TST-13** [P2] Flake control: tests never use sleeps — only `eventually()` with virtual clock
 
 ### 29a. Scenario acceptance (each: implemented · automated test · runnable via runner · runnable against live)
@@ -1023,7 +1029,8 @@ docs/
 - [ ] **DOC-06** [P1] `docs/operations.md` (see OPS-11)
   > PARTIAL: Created `docs/operations.md`; live hardware measurement capture pending deployment.
 - [ ] **DOC-07** [P1] ER diagrams per service; data-ownership table
-- [ ] **DOC-08** [P1] ADR index; assumptions log; threat model; invariant → mechanism table
+  > PARTIAL: 16-DB data-ownership table added in `docs/solution.md`; ER diagrams per service pending.
+- [x] **DOC-08** [P1] ADR index; assumptions log; threat model; invariant → mechanism table
 - [x] **DOC-09** [P1] `docs/ai-usage.md`: honest log of AI use and verification
 - [x] **DOC-10** [P1] Honest "not done / known bugs" list that matches the unticked items on this board
 
@@ -1066,8 +1073,8 @@ docs/
 
 | Section | Done | Total | % |
 |---|---|---|---|
-| 5. REQUIREMENTS & ANALYSIS (REQ) — `docs/requirements.md`, `docs/adr/` | 8 | 13 | 61.5% |
-| 6. REPOSITORY & DEVELOPER EXPERIENCE (REPO) | 8 | 13 | 61.5% |
+| 5. REQUIREMENTS & ANALYSIS (REQ) — `docs/requirements.md`, `docs/adr/` | 11 | 13 | 84.6% |
+| 6. REPOSITORY & DEVELOPER EXPERIENCE (REPO) | 9 | 13 | 69.2% |
 | 7. SHARED PACKAGES (PKG) — `packages/@parikshahub/*` | 23 | 23 | 100.0% |
 | 8. INFRASTRUCTURE & ONE-COMMAND ENVIRONMENT (INF) — `infra/`, `docker-compose.yml` | 0 | 23 | 0.0% |
 | 9. `parikshahub_gateway_svc` — edge API (GW) | 0 | 17 | 0.0% |
@@ -1093,7 +1100,7 @@ docs/
 | 29. TESTING (TST) — everything runs in containers | 0 | 41 | 0.0% |
 | 30. LOAD TESTS (LOAD) — `tools/parikshahub_loadtest` | 0 | 8 | 0.0% |
 | 31. DEPLOYMENT & OPERATIONS (OPS) | 0 | 15 | 0.0% |
-| 32. DOCUMENTATION DELIVERABLES (DOC) | 4 | 14 | 28.6% |
+| 32. DOCUMENTATION DELIVERABLES (DOC) | 5 | 14 | 35.7% |
 | 33. LIVE-DEFENCE READINESS (INT) | 0 | 5 | 0.0% |
 | 34. FINAL SUBMISSION CHECKLIST (SUB) | 0 | 12 | 0.0% |
-| **TOTAL** | **43** | **516** | **8.3%** |
+| **TOTAL** | **48** | **516** | **9.3%** |

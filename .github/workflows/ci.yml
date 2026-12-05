@@ -1,0 +1,47 @@
+name: ParikshaHub CI
+
+on:
+  push:
+    branches: [main, develop, "feat/**", "fix/**", "chore/**", "docs/**"]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24.15.0
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.15.0"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build workspace packages & UI
+        run: pnpm build
+
+      - name: ESLint (strictTypeChecked & clock ban)
+        run: pnpm lint
+
+      - name: TypeScript typecheck
+        run: pnpm typecheck
+
+      - name: Vitest test suite
+        run: pnpm test
+
+      - name: Scenario Runner (SC-01..SC-18, seed=42)
+        run: node tools/parikshahub_scenarios/dist/cli.js run all --seed 42 --scale small
+
+      - name: Completion Board & Compose Config Check
+        run: pnpm board:progress && docker compose config -q
