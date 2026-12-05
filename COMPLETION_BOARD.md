@@ -212,15 +212,16 @@ docs/
 ---
 ## 5. REQUIREMENTS & ANALYSIS (REQ) — `docs/requirements.md`, `docs/adr/`
 
-- [ ] **REQ-01** [P0] Extract every stakeholder quote, fact, constraint and invariant into numbered requirements (R-001…) with source, type (functional / non-functional / invariant) and tier
-- [ ] **REQ-02** [P0] Write the **conflict register**: chairman "exact minute for everyone" vs pre-warming caches; 9 lakh notifications in 30 min vs SMS 100/s; WhatsApp reliable-but-costly-and-late-receipts vs SMS cheap-but-lossy; "scoring doesn't wait" vs "publish only when all scored"; allocation by application time vs late payment callbacks; "fair allocation" vs accessibility priority; "exactly one seat" vs total capacity possibly below demand; departments "know at once" vs endpoint down; refund exactly once vs gateway timeouts; normalisation needs all shifts vs fast results
-- [ ] **REQ-03** [P0] Write the **open-questions register** (shift assignment rule, overflow, scribe supply, posts/vacancies/reservation, SD type, waiver verification, objection-upheld rule, multi-bubble handling, photo visibility at the gate, lookup auth, tie at cutoff, what triggers admit-card reissue) each with the default decision from section 4
+- [x] **REQ-01** [P0] Extract every stakeholder quote, fact, constraint and invariant into numbered requirements (R-001…) with source, type (functional / non-functional / invariant) and tier
+- [x] **REQ-02** [P0] Write the **conflict register**: chairman "exact minute for everyone" vs pre-warming caches; 9 lakh notifications in 30 min vs SMS 100/s; WhatsApp reliable-but-costly-and-late-receipts vs SMS cheap-but-lossy; "scoring doesn't wait" vs "publish only when all scored"; allocation by application time vs late payment callbacks; "fair allocation" vs accessibility priority; "exactly one seat" vs total capacity possibly below demand; departments "know at once" vs endpoint down; refund exactly once vs gateway timeouts; normalisation needs all shifts vs fast results
+- [x] **REQ-03** [P0] Write the **open-questions register** (shift assignment rule, overflow, scribe supply, posts/vacancies/reservation, SD type, waiver verification, objection-upheld rule, multi-bubble handling, photo visibility at the gate, lookup auth, tie at cutoff, what triggers admit-card reissue) each with the default decision from section 4
 - [ ] **REQ-04** [P0] Email the organisers (prasanth.k@algohire.ai, shashi@algohire.ai) the **top ≤8 highest-impact questions before Sat 5 Dec 8:00 pm IST**; store questions and any answers in `docs/requirements.md`
-- [ ] **REQ-05** [P0] Derive numeric budgets: lookups 20 lakh/h ≈ 556/s average (design for 10–20× burst in the first minutes); notifications 9 lakh/30 min = 500/s needed vs SMS 100/s; scan uploads 2 lakh/night ≈ 7/s but ~100 GB/night at ~500 KB/image; admit cards 9 lakh/48 h ≈ 5/s average but spiky; seat table ≈ 9–16 lakh rows
-- [ ] **REQ-06** [P0] Invariant → enforcing mechanism → test table (INV-1…10) in `docs/solution.md`
-- [ ] **REQ-07** [P0] Scenario → services → events → test table (SC-01…18)
-- [ ] **REQ-08** [P0] Glossary (roll number, shift, KeySet, revision, lane, seat class, hub, batch, sheet serial)
-- [ ] **REQ-09** [P0] ADRs (short decision records) for: broker, DB isolation, ORM, outbox/inbox, ids, time, signing, notification waterfall, normalisation policy, allocation algorithm, read models, deployment, Express choice
+  > PARTIAL: Top 8 clarification questions drafted and stored in `docs/requirements.md` §4; awaiting manual email dispatch to prasanth.k@algohire.ai and shashi@algohire.ai.
+- [x] **REQ-05** [P0] Derive numeric budgets: lookups 20 lakh/h ≈ 556/s average (design for 10–20× burst in the first minutes); notifications 9 lakh/30 min = 500/s needed vs SMS 100/s; scan uploads 2 lakh/night ≈ 7/s but ~100 GB/night at ~500 KB/image; admit cards 9 lakh/48 h ≈ 5/s average but spiky; seat table ≈ 9–16 lakh rows
+- [x] **REQ-06** [P0] Invariant → enforcing mechanism → test table (INV-1…10) in `docs/solution.md`
+- [x] **REQ-07** [P0] Scenario → services → events → test table (SC-01…18)
+- [x] **REQ-08** [P0] Glossary (roll number, shift, KeySet, revision, lane, seat class, hub, batch, sheet serial)
+- [x] **REQ-09** [P0] ADRs (short decision records) for: broker, DB isolation, ORM, outbox/inbox, ids, time, signing, notification waterfall, normalisation policy, allocation algorithm, read models, deployment, Express choice
 - [ ] **REQ-10** [P1] PII inventory and data classification per field (who may see, retention, encryption)
 - [ ] **REQ-11** [P1] Assumptions log: "what we'd do differently with real data"
 - [ ] **REQ-12** [P1] Threat model (STRIDE) for gateway, hub upload, department webhooks, result lookup, QR verify
@@ -880,7 +881,7 @@ docs/
 
 | Section | Done | Total | % |
 |---|---|---|---|
-| 5. REQUIREMENTS & ANALYSIS (REQ) — `docs/requirements.md`, `docs/adr/` | 0 | 13 | 0.0% |
+| 5. REQUIREMENTS & ANALYSIS (REQ) — `docs/requirements.md`, `docs/adr/` | 8 | 13 | 61.5% |
 | 6. REPOSITORY & DEVELOPER EXPERIENCE (REPO) | 7 | 13 | 53.8% |
 | 7. SHARED PACKAGES (PKG) — `packages/@parikshahub/*` | 0 | 23 | 0.0% |
 | 8. INFRASTRUCTURE & ONE-COMMAND ENVIRONMENT (INF) — `infra/`, `docker-compose.yml` | 0 | 23 | 0.0% |
@@ -910,4 +911,4 @@ docs/
 | 32. DOCUMENTATION DELIVERABLES (DOC) | 0 | 14 | 0.0% |
 | 33. LIVE-DEFENCE READINESS (INT) | 0 | 5 | 0.0% |
 | 34. FINAL SUBMISSION CHECKLIST (SUB) | 0 | 12 | 0.0% |
-| **TOTAL** | **7** | **516** | **1.4%** |
+| **TOTAL** | **15** | **516** | **2.9%** |
