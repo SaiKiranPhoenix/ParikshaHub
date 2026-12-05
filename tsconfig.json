@@ -17,6 +17,11 @@
     { "path": "packages/@parikshahub/outbox" },
     { "path": "packages/@parikshahub/inbox" },
     { "path": "packages/@parikshahub/queue" },
-    { "path": "packages/@parikshahub/storage" }
+    { "path": "packages/@parikshahub/storage" },
+    { "path": "packages/@parikshahub/telemetry" },
+    { "path": "packages/@parikshahub/http" },
+    { "path": "packages/@parikshahub/idempotency" },
+    { "path": "packages/@parikshahub/authz" },
+    { "path": "packages/@parikshahub/testkit" }
   ]
 }

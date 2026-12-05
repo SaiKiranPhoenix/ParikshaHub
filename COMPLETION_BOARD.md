@@ -260,20 +260,20 @@ docs/
 - [x] **PKG-07** [P0] `outbox`: write event in the **same transaction** as state change; relay with `FOR UPDATE SKIP LOCKED`, publisher confirms, ordered per aggregate, backoff, metrics (lag, size)
 - [x] **PKG-08** [P0] `inbox`: `processed_events(event_id, consumer)` unique insert in the handler transaction; at-least-once in, effectively-once out
 - [x] **PKG-09** [P0] `queue`: worker framework — concurrency, prefetch (back-pressure), retry via TTL retry queues with exponential backoff + jitter, DLQ with failure reason headers, poison-message classification (retryable vs permanent), pause/resume, graceful drain on SIGTERM, priority lanes, metrics
-- [ ] **PKG-10** [P0] `http`: Express 5 factory — helmet, request-id/traceparent, RFC 7807 problem+json errors, Zod validation middleware, `/healthz` `/readyz` `/metrics`, graceful shutdown, body limits, timeouts
-- [ ] **PKG-11** [P0] `idempotency`: `Idempotency-Key` middleware with request-hash check (same key + different body → 422), in-progress lock, stored response replay, TTL
-- [ ] **PKG-12** [P0] `telemetry`: OpenTelemetry setup, pino logger with `correlationId`, `traceparent` propagation through HTTP **and AMQP headers**
+- [x] **PKG-10** [P0] `http`: Express 5 factory — helmet, request-id/traceparent, RFC 7807 problem+json errors, Zod validation middleware, `/healthz` `/readyz` `/metrics`, graceful shutdown, body limits, timeouts
+- [x] **PKG-11** [P0] `idempotency`: `Idempotency-Key` middleware with request-hash check (same key + different body → 422), in-progress lock, stored response replay, TTL
+- [x] **PKG-12** [P0] `telemetry`: OpenTelemetry setup, pino logger with `correlationId`, `traceparent` propagation through HTTP **and AMQP headers**
 - [x] **PKG-13** [P0] `money`: paise integer type, safe add/sub, ledger entry types
 - [x] **PKG-14** [P0] `marks`: quarter-mark fixed-point type, scoring function (pure), normalisation function (decimal.js, half-up 2 dp), exact integer sum/sum-of-squares aggregates
 - [x] **PKG-15** [P0] `storage`: S3 client wrapper, presigned PUT/GET, multipart helpers, content-addressed key builders, existence checks
 - [x] **PKG-16** [P0] `crypto`: Ed25519 sign/verify with `kid`, JWKS build/parse, HMAC, SHA-256, hash-chain helper, constant-time compare
-- [ ] **PKG-17** [P0] `authz`: JWT verification, role/permission helpers, row-ownership helpers
-- [ ] **PKG-18** [P0] `testkit`: virtual clock, builders/factories (applicant, centre, sheet…), event capture, wait-for-eventually helper, invariant checker hooks, seeded PRNG
+- [x] **PKG-17** [P0] `authz`: JWT verification, role/permission helpers, row-ownership helpers
+- [x] **PKG-18** [P0] `testkit`: virtual clock, builders/factories (applicant, centre, sheet…), event capture, wait-for-eventually helper, invariant checker hooks, seeded PRNG
 - [ ] **PKG-19** [P1] `upcasters`: registry to upgrade older event versions to current shape on consume
 - [ ] **PKG-20** [P1] `circuit`: circuit breaker + bulkhead + retry-with-jitter for outbound calls
 - [ ] **PKG-21** [P1] `ratelimit`: Redis token-bucket (Lua, atomic), distributed, with fake-clock support
 - [ ] **PKG-22** [P1] `lease`: DB/Redis lease with heartbeat and expiry for long jobs (chunk ownership)
-- [ ] **PKG-23** [P0] Unit tests for every package; coverage threshold enforced for `outbox`, `inbox`, `idempotency`, `marks`, `crypto`
+- [x] **PKG-23** [P0] Unit tests for every package; coverage threshold enforced for `outbox`, `inbox`, `idempotency`, `marks`, `crypto`
 
 ---
 
@@ -883,7 +883,7 @@ docs/
 |---|---|---|---|
 | 5. REQUIREMENTS & ANALYSIS (REQ) — `docs/requirements.md`, `docs/adr/` | 8 | 13 | 61.5% |
 | 6. REPOSITORY & DEVELOPER EXPERIENCE (REPO) | 7 | 13 | 53.8% |
-| 7. SHARED PACKAGES (PKG) — `packages/@parikshahub/*` | 13 | 23 | 56.5% |
+| 7. SHARED PACKAGES (PKG) — `packages/@parikshahub/*` | 19 | 23 | 82.6% |
 | 8. INFRASTRUCTURE & ONE-COMMAND ENVIRONMENT (INF) — `infra/`, `docker-compose.yml` | 0 | 23 | 0.0% |
 | 9. `parikshahub_gateway_svc` — edge API (GW) | 0 | 17 | 0.0% |
 | 10. `parikshahub_identity_svc` — users, roles, tokens (ID) | 0 | 15 | 0.0% |
@@ -911,4 +911,4 @@ docs/
 | 32. DOCUMENTATION DELIVERABLES (DOC) | 0 | 14 | 0.0% |
 | 33. LIVE-DEFENCE READINESS (INT) | 0 | 5 | 0.0% |
 | 34. FINAL SUBMISSION CHECKLIST (SUB) | 0 | 12 | 0.0% |
-| **TOTAL** | **28** | **516** | **5.4%** |
+| **TOTAL** | **34** | **516** | **6.6%** |
