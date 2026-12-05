@@ -16,10 +16,6 @@
     "composite": true,
     "declaration": true,
     "declarationMap": true,
-    "sourceMap": true,
-    "baseUrl": ".",
-    "paths": {
-      "@parikshahub/*": ["packages/@parikshahub/*/src/index.ts"]
-    }
+    "sourceMap": true
   }
 }
