@@ -10,6 +10,7 @@
   },
   "scripts": {
     "prepare": "husky",
+    "dev:local": "node tools/dev-local.mjs",
     "build": "pnpm -r --workspace-concurrency=4 build",
     "typecheck": "tsc -b",
     "lint": "eslint .",

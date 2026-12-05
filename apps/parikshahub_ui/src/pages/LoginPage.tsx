@@ -39,8 +39,8 @@ export function LoginPage() {
       const inbox = await api.getDevInbox(identifier);
       const latest = inbox.messages[inbox.messages.length - 1];
       if (latest) {
-        setDevCodeHint(latest.code);
-        setOtp(latest.code);
+        setDevCodeHint(latest.otp);
+        setOtp(latest.otp);
       }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to request OTP');
