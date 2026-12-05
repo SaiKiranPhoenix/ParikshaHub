@@ -1,0 +1,42 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+build/
+coverage/
+.tsbuildinfo
+*.tsbuildinfo
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+
+# Local volumes & runtime artifacts
+.data/
+volumes/
+pgdata/
+minio-data/
+redis-data/
+rabbitmq-data/
+logs/
+*.log
+
+# Test & tool caches
+.vitest/
+.turbo/
+.eslintcache
+playwright-report/
+test-results/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json

@@ -1,0 +1,14 @@
+packages:
+  - 'apps/*'
+  - 'services/*'
+  - 'simulators/*'
+  - 'packages/@parikshahub/*'
+  - 'tools/*'
+
+allowBuilds:
+  esbuild: true
+
+onlyBuiltDependencies:
+  - esbuild
+  - sharp
+  - argon2

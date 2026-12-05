@@ -230,18 +230,20 @@ docs/
 
 ## 6. REPOSITORY & DEVELOPER EXPERIENCE (REPO)
 
-- [ ] **REPO-01** [P0] Initialise git repo, public-ready: no secrets, no real personal data, `.gitignore`, `.env.example`
-- [ ] **REPO-02** [P0] pnpm workspace: `apps/`, `services/`, `simulators/`, `packages/`, `tools/`, `infra/`, `docs/`
-- [ ] **REPO-03** [P0] Strict base `tsconfig`, project references, path aliases for `@parikshahub/*`
-- [ ] **REPO-04** [P0] ESLint + Prettier + EditorConfig; rule banning `Date.now()`/`new Date()` outside `@parikshahub/clock`
-- [ ] **REPO-05** [P0] Conventional commits (commitlint) + husky pre-commit (lint, typecheck changed packages)
+- [x] **REPO-01** [P0] Initialise git repo, public-ready: no secrets, no real personal data, `.gitignore`, `.env.example`
+- [x] **REPO-02** [P0] pnpm workspace: `apps/`, `services/`, `simulators/`, `packages/`, `tools/`, `infra/`, `docs/`
+- [x] **REPO-03** [P0] Strict base `tsconfig`, project references, path aliases for `@parikshahub/*`
+- [x] **REPO-04** [P0] ESLint + Prettier + EditorConfig; rule banning `Date.now()`/`new Date()` outside `@parikshahub/clock`
+- [x] **REPO-05** [P0] Conventional commits (commitlint) + husky pre-commit (lint, typecheck changed packages)
 - [ ] **REPO-06** [P0] One shared multi-stage `Dockerfile` taking `SERVICE=<name>` build arg (single build cache, small images, non-root user)
+  > PARTIAL: Shared multi-stage Dockerfile added; Docker build verification pending first service + Compose setup (INF-01).
 - [ ] **REPO-07** [P0] Service template (generator script) so each service starts from the same skeleton: config, http, db, outbox, inbox, health, metrics, graceful shutdown
-- [ ] **REPO-08** [P0] `docs/dependencies.md` log; `docs/ai-usage.md` log
+  > PARTIAL: `tools/create-service/index.mjs` created; pending end-to-end verification once `@parikshahub/*` packages exist.
+- [x] **REPO-08** [P0] `docs/dependencies.md` log; `docs/ai-usage.md` log
 - [ ] **REPO-09** [P1] Dependabot/renovate config, `pnpm audit` in CI
 - [ ] **REPO-10** [P1] Secret scanning (gitleaks) pre-commit and CI
 - [ ] **REPO-11** [P1] `CONTRIBUTING.md`-style section in README: how to add a service, an event, a migration
-- [ ] **REPO-12** [P0] `tools/board_progress`: parses `PRODUCT_COMPLETION_BOARD.md`, prints counts and % per section and per tier, non-zero exit if a ticked item has a `BLOCKED` note
+- [x] **REPO-12** [P0] `tools/board_progress`: parses `PRODUCT_COMPLETION_BOARD.md`, prints counts and % per section and per tier, non-zero exit if a ticked item has a `BLOCKED` note
 - [ ] **REPO-13** [P2] Optional convenience `Makefile` / `run.sh` that only wraps `docker compose` (never required)
 
 ---
@@ -878,4 +880,34 @@ docs/
 
 | Section | Done | Total | % |
 |---|---|---|---|
-| *(generated)* | | | |
+| 5. REQUIREMENTS & ANALYSIS (REQ) — `docs/requirements.md`, `docs/adr/` | 0 | 13 | 0.0% |
+| 6. REPOSITORY & DEVELOPER EXPERIENCE (REPO) | 7 | 13 | 53.8% |
+| 7. SHARED PACKAGES (PKG) — `packages/@parikshahub/*` | 0 | 23 | 0.0% |
+| 8. INFRASTRUCTURE & ONE-COMMAND ENVIRONMENT (INF) — `infra/`, `docker-compose.yml` | 0 | 23 | 0.0% |
+| 9. `parikshahub_gateway_svc` — edge API (GW) | 0 | 17 | 0.0% |
+| 10. `parikshahub_identity_svc` — users, roles, tokens (ID) | 0 | 15 | 0.0% |
+| 11. `parikshahub_registration_svc` — applicants and applications (REG) | 0 | 15 | 0.0% |
+| 12. `parikshahub_payments_svc` — fees, objection fees, refunds, ledger (PAY) | 0 | 23 | 0.0% |
+| 13. `parikshahub_allocation_svc` — centres, seats, allocation (ALC) | 0 | 22 | 0.0% |
+| 14. `parikshahub_admitcard_svc` — admit cards, runs, priority lanes (ADM) | 0 | 22 | 0.0% |
+| 15. `parikshahub_scanning_svc` — hub uploads, OMR, review queue (SCN) | 0 | 23 | 0.0% |
+| 16. `parikshahub_attendance_svc` — centre attendance, offline sync (ATT) | 0 | 10 | 0.0% |
+| 17. `parikshahub_answerkey_svc` — key sets, objections (KEY) | 0 | 14 | 0.0% |
+| 18. `parikshahub_scoring_svc` — scoring and rescoring (SCR) | 0 | 18 | 0.0% |
+| 19. `parikshahub_merit_svc` — normalisation, ranking, selection (MRT) | 0 | 15 | 0.0% |
+| 20. `parikshahub_results_svc` — publication, revisions, pipelines (RES) | 0 | 17 | 0.0% |
+| 21. `parikshahub_notification_svc` — channels, rate limits, no duplicates (NTF) | 0 | 17 | 0.0% |
+| 22. `parikshahub_department_svc` — signed notifications and catch-up (DEP) | 0 | 13 | 0.0% |
+| 23. `parikshahub_query_svc` — read models: lookups, QR checks, admit-card status (QRY) | 0 | 17 | 0.0% |
+| 24. `parikshahub_audit_svc` — history ledger and traces (AUD) | 0 | 8 | 0.0% |
+| 25. `parikshahub_control_svc` — clock, exam config, seeding, fault control (CTL) | 0 | 13 | 0.0% |
+| 26. SIMULATORS (SIM) — each with a control API (`/__sim/*`), seeded determinism, metrics, request log | 0 | 22 | 0.0% |
+| 27. `parikshahub_ui` — React + Vite (plain but working; the core is judged, not the screens) (UI) | 0 | 22 | 0.0% |
+| 28. CROSS-CUTTING CONCERNS (XC) | 0 | 26 | 0.0% |
+| 29. TESTING (TST) — everything runs in containers | 0 | 41 | 0.0% |
+| 30. LOAD TESTS (LOAD) — `tools/parikshahub_loadtest` | 0 | 8 | 0.0% |
+| 31. DEPLOYMENT & OPERATIONS (OPS) | 0 | 15 | 0.0% |
+| 32. DOCUMENTATION DELIVERABLES (DOC) | 0 | 14 | 0.0% |
+| 33. LIVE-DEFENCE READINESS (INT) | 0 | 5 | 0.0% |
+| 34. FINAL SUBMISSION CHECKLIST (SUB) | 0 | 12 | 0.0% |
+| **TOTAL** | **7** | **516** | **1.4%** |
