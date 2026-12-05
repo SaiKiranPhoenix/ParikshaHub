@@ -33,6 +33,9 @@
     { "path": "services/parikshahub_scanning_svc" },
     { "path": "services/parikshahub_answerkey_svc" },
     { "path": "services/parikshahub_scoring_svc" },
+    { "path": "services/parikshahub_merit_svc" },
+    { "path": "services/parikshahub_results_svc" },
+    { "path": "services/parikshahub_query_svc" },
     { "path": "simulators/parikshahub_sim_payment_svc" },
     { "path": "simulators/parikshahub_sim_hub_svc" }
   ]
