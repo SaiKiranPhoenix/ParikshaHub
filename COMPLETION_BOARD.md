@@ -280,12 +280,18 @@ docs/
 ## 8. INFRASTRUCTURE & ONE-COMMAND ENVIRONMENT (INF) — `infra/`, `docker-compose.yml`
 
 - [ ] **INF-01** [P0] Root `docker-compose.yml`: every service, worker, Postgres, Redis ×2, RabbitMQ, MinIO, simulators, UI, edge; **`docker compose up --build` is the one command** from a fresh clone
+  > PARTIAL: Root `docker-compose.yml` created with Postgres, dual Redis, RabbitMQ, MinIO, Mailpit, obs, tools, and initial core services; validated via `docker compose config`. Domain services & runtime `up --build` pending.
 - [ ] **INF-02** [P0] Compose profiles: `core`, `sims`, `obs`, `ui`, `tools`, `loadtest`; default `up` starts the whole platform with demo data
+  > PARTIAL: `obs` and `tools` profiles added; `sims`, `ui`, `loadtest` pending their respective services.
 - [ ] **INF-03** [P0] Postgres init script: create database **and** least-privilege role per service (a service role cannot connect to another service's DB)
+  > PARTIAL: `infra/postgres/init-databases.sh` created for all 16 databases and least-privilege roles; pending live container verification.
 - [ ] **INF-04** [P0] One-shot `migrator` jobs run each service's migrations before it starts (`depends_on: service_completed_successfully`)
 - [ ] **INF-05** [P0] RabbitMQ `definitions.json` loaded at boot: exchanges, quorum queues, bindings, DLX/DLQ, TTL retry queues (e.g. 5 s / 30 s / 5 min), priority lane queues, policies (length limits, overflow=reject-publish for back-pressure)
+  > PARTIAL: `infra/rabbitmq/definitions.json` & `rabbitmq.conf` created; pending live RabbitMQ boot check.
 - [ ] **INF-06** [P0] Redis config: `redis-cache` (allkeys-lru), `redis-state` (AOF everysec, noeviction); documented which keys live where
+  > PARTIAL: `infra/redis/redis-cache.conf`, `redis-state.conf`, and `infra/redis/README.md` created; pending live container verification.
 - [ ] **INF-07** [P0] MinIO + bucket bootstrap job (`sheets`, `cards`, `photos`, `exports`, `results`), CORS, versioning on `sheets`
+  > PARTIAL: `infra/minio/init-buckets.sh` & `minio-init` job created; CORS & live container verification pending.
 - [ ] **INF-08** [P0] Healthchecks + readiness on all containers; `depends_on` with health conditions; restart policy `unless-stopped`
 - [ ] **INF-09** [P0] Seed container: demo data via real APIs/events (small by default; flag for large)
 - [ ] **INF-10** [P0] `tools` container (Node + pnpm + k6 CLI/or separate image) so **tests, scenario runner and load test run without installing anything**: `docker compose run --rm tools test`, `... scenarios run all`, `... loadtest`
