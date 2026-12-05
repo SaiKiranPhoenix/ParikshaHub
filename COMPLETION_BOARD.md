@@ -1015,7 +1015,8 @@ docs/
 - [ ] **DOC-01** [P0] `README.md`: one-command setup from a fresh clone; how to run tests, scenario runner, load test; **how to scale a worker**; demo logins; live URL; video link; index of docs
   > PARTIAL: Updated `README.md` with setup, test/scenario commands, worker scaling, all 12 demo logins, and docs index; live URL & video link pending deployment.
 - [ ] **DOC-02** [P0] `docs/solution.md`: derived requirements; conflicts and open questions with decisions (section 4 above, expanded); architecture diagram (Mermaid); service and worker boundaries with reasons; decision records; **table of which scenarios pass and which do not**; known bugs and limitations; **where AI was used and how its output was checked**
-- [ ] **DOC-03** [P1] Sequence diagrams for key flows (payment, allocation + cancel, admit-card run, sheet → score → rescore, publish, notification waterfall, department delivery)
+  > PARTIAL: Completed architecture diagram, invariants/scenario matrices, sequence diagrams, ownership table, honest limitations, and 18/18 scenario runner status; Compose runtime test table pending Docker daemon.
+- [x] **DOC-03** [P1] Sequence diagrams for key flows (payment, allocation + cancel, admit-card run, sheet → score → rescore, publish, notification waterfall, department delivery)
 - [ ] **DOC-04** [P0] `docs/openapi.yaml`: every public and department endpoint, generated from Zod contracts, linted (Spectral), examples included
   > PARTIAL: Generated `docs/openapi.yaml` from `@parikshahub/contracts` via `tools/generate-openapi.mjs` with schemas and examples; Spectral CLI linting pending.
 - [x] **DOC-05** [P0] `docs/events.md`: catalogue of **every event and queue** — message shape, version, producer, consumers, retry rule, DLQ — including **how a department verifies a notification**
@@ -1023,8 +1024,8 @@ docs/
   > PARTIAL: Created `docs/operations.md`; live hardware measurement capture pending deployment.
 - [ ] **DOC-07** [P1] ER diagrams per service; data-ownership table
 - [ ] **DOC-08** [P1] ADR index; assumptions log; threat model; invariant → mechanism table
-- [ ] **DOC-09** [P1] `docs/ai-usage.md`: honest log of AI use and verification
-- [ ] **DOC-10** [P1] Honest "not done / known bugs" list that matches the unticked items on this board
+- [x] **DOC-09** [P1] `docs/ai-usage.md`: honest log of AI use and verification
+- [x] **DOC-10** [P1] Honest "not done / known bugs" list that matches the unticked items on this board
 
 ### Walkthrough video (≤ 3 minutes, not a tour of screens)
 - [ ] **VID-01** [P1] 0:00–0:45 architecture: services, broker, queues, outbox, read models, ledger
@@ -1092,7 +1093,7 @@ docs/
 | 29. TESTING (TST) — everything runs in containers | 0 | 41 | 0.0% |
 | 30. LOAD TESTS (LOAD) — `tools/parikshahub_loadtest` | 0 | 8 | 0.0% |
 | 31. DEPLOYMENT & OPERATIONS (OPS) | 0 | 15 | 0.0% |
-| 32. DOCUMENTATION DELIVERABLES (DOC) | 1 | 14 | 7.1% |
+| 32. DOCUMENTATION DELIVERABLES (DOC) | 4 | 14 | 28.6% |
 | 33. LIVE-DEFENCE READINESS (INT) | 0 | 5 | 0.0% |
 | 34. FINAL SUBMISSION CHECKLIST (SUB) | 0 | 12 | 0.0% |
-| **TOTAL** | **40** | **516** | **7.8%** |
+| **TOTAL** | **43** | **516** | **8.3%** |

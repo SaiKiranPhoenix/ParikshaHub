@@ -83,3 +83,132 @@ flowchart LR
 | **SC-16** Corrupt image quarantine without blocking | P1 | `sim_hub`, `scanning`, `notification` | `scanning.sheet.quarantined.v1` | `SCN-11` + runner `SC-16` |
 | **SC-17** Event schema evolution (v1 + v2 side by side) | P2 | `allocation`, `query`, `admitcard` | `allocation.seat.assigned.v1`, `allocation.seat.assigned.v2` | `XC-02`, `XC-03` + runner `SC-17` |
 | **SC-18** Merit list deleted → rebuilt from audit ledger | P2 | `audit`, `merit`, `results` | All `scoring.sheet.scored.v1` + registration/allocation events | `MRT-12` + runner `SC-18` |
+
+---
+
+## 4. Key Flow Sequence Diagrams (`DOC-03`)
+
+### 4.1 Fee Payment & Timeout Reconciliation (`SC-01`, `INV-01`)
+
+```mermaid
+sequenceDiagram
+  actor C as Candidate
+  participant P as payments_svc
+  participant PG as Payment Gateway Sim
+  participant Q as RabbitMQ / Query
+
+  C->>P: POST /payments/fee (Idempotency-Key)
+  P->>PG: createOrder(merchantOrderId)
+  PG--xP: 504 Timeout (order still succeeded inside PG)
+  P-->>C: 202 PENDING
+  C->>P: Retry POST /payments/fee
+  P->>PG: queryStatus(merchantOrderId)
+  PG-->>P: SUCCESS
+  P->>P: Tx COMMIT ledger(DEBIT=CREDIT) + outbox
+  PG->>P: Duplicate Callback (FAILED / Late)
+  P->>P: Monotonic guard rejects regression + flags mismatch
+  P->>Q: payment.fee.settled.v1
+```
+
+### 4.2 Allocation & Minimal Centre Cancellation (`SC-02`, `SC-03`, `INV-02`)
+
+```mermaid
+sequenceDiagram
+  actor C as Controller
+  participant R as registration_svc
+  participant A as allocation_svc
+  participant ADM as admitcard_svc
+  participant Q as query_svc
+
+  R->>A: registration.application.submitted.v1
+  C->>A: POST /runs (deterministic seeded order)
+  A->>A: Place ground/scribe needs then round-robin shifts
+  A->>ADM: allocation.seat.assigned.v1
+  ADM->>Q: admitcard.card.generated.v1 (QR VALID)
+  C->>A: POST /centres/:id/cancel
+  A->>A: relocateCancelledCentre (untouched stable)
+  A->>ADM: allocation.seat.released.v1
+  ADM->>Q: admitcard.card.invalidated.v1 (old QR SUPERSEDED)
+  ADM->>ADM: Reissue on urgent lane -> new QR VALID
+```
+
+### 4.3 Scanning Upload, Scoring & Revised Key Rescore (`SC-07`, `SC-10`, `SC-11`)
+
+```mermaid
+sequenceDiagram
+  participant H as Hub Simulator
+  participant SCN as scanning_svc
+  participant KEY as answerkey_svc
+  participant SCR as scoring_svc
+
+  H->>SCN: POST /scanning/batches (manifest sha256)
+  H->>SCN: PATCH /uploads/:id (breaks at 40%)
+  H->>SCN: HEAD /uploads/:id -> resumes at offset -> commit
+  SCN->>SCN: D-18 serial conflict check -> OMR read
+  SCN->>SCR: scanning.sheet.read.v1
+  SCR->>SCR: Score quarter-marks (+4/-1/0) with provenance
+  KEY->>SCR: answerkey.version.published.v1 (v2 revised + dropped)
+  SCR->>SCR: Chunked leased rescore -> diffs explained
+```
+
+### 4.4 Embargoed Result Publication & Notification Waterfall (`SC-12`, `SC-13`, `SC-14`)
+
+```mermaid
+sequenceDiagram
+  participant M as merit_svc
+  participant R as results_svc
+  participant Q as query_svc
+  participant N as notification_svc
+  participant D as department_svc
+
+  R->>R: Evaluate INV-06 Gates (D-09 all shifts terminal)
+  R->>Q: Stage gzipped shards + publishAt
+  Note over Q: At T-1s: Clock < publishAt -> returns published=false
+  R->>Q: Scheduler flips release_pointer at T (exact-once advisory lock)
+  R->>N: results.result-set.published.v1
+  N->>N: Commit SENDING before SMS/WhatsApp call -> UNKNOWN on crash
+  N->>N: Escalate 2% silent drops via Email / Portal fallback (INV-09)
+  R->>D: merit.selection.decided.v1 / results.revision.published.v1
+  D->>D: Sign Ed25519 webhook + monotonic seq; catch-up GET /dept/feed
+```
+
+---
+
+## 5. Data-Ownership Matrix (`DOC-07`, ADR-002)
+
+| Service | Dedicated Database & Role | Owned Tables (No Cross-DB Reads) |
+|---|---|---|
+| `parikshahub_control_svc` | `parikshahub_control` (`svc_control`) | `virtual_clock`, `exam_configs`, `catalogue_cache`, `outbox` |
+| `parikshahub_identity_svc` | `parikshahub_identity` (`svc_identity`) | `users`, `otp_challenges`, `refresh_tokens`, `signing_keys` |
+| `parikshahub_registration_svc` | `parikshahub_registration` (`svc_registration`) | `applications`, `waiver_decisions`, `inbox`, `outbox` |
+| `parikshahub_payments_svc` | `parikshahub_payments` (`svc_payments`) | `payment_attempts` (partial unique), `raw_callbacks`, `ledger_entries`, `refunds` |
+| `parikshahub_allocation_svc` | `parikshahub_allocation` (`svc_allocation`) | `centres`, `seats`, `allocation_runs`, `assignments`, `outbox` |
+| `parikshahub_admitcard_svc` | `parikshahub_admitcard` (`svc_admitcard`) | `cards` (single-ISSUED unique), `generation_runs`, `run_partitions`, `outbox` |
+| `parikshahub_scanning_svc` | `parikshahub_scanning` (`svc_scanning`) | `batches`, `upload_sessions`, `sheets` (`UNIQUE(sheet_serial)`), `review_tasks` |
+| `parikshahub_attendance_svc` | `parikshahub_attendance` (`svc_attendance`) | `attendance_events`, `attendance_current`, `centre_shift_closures`, `outbox` |
+| `parikshahub_answerkey_svc` | `parikshahub_answerkey` (`svc_answerkey`) | `key_sets`, `key_items`, `objections`, `outbox` |
+| `parikshahub_scoring_svc` | `parikshahub_scoring` (`svc_scoring`) | `keyset_replica`, `scores`, `score_diffs`, `rescore_runs`, `rescore_chunks` |
+| `parikshahub_merit_svc` | `parikshahub_merit` (`svc_merit`) | `norm_runs`, `shift_stats`, `normalised_marks`, `rank_lists`, `selections` |
+| `parikshahub_results_svc` | `parikshahub_results` (`svc_results`) | `result_revisions` (append-only trigger), `result_items`, `publication_gates` |
+| `parikshahub_notification_svc` | `parikshahub_notification` (`svc_notification`) | `contacts`, `notification_requests`, `deliveries` (`UNIQUE(request_id, channel)`) |
+| `parikshahub_department_svc` | `parikshahub_department` (`svc_department`) | `departments`, `department_feed` (`UNIQUE(department_id, seq)`) |
+| `parikshahub_query_svc` | `parikshahub_query` (`svc_query`) | `candidate_status_view`, `qr_cards_view`, `staged_results_view`, `release_pointers` |
+| `parikshahub_audit_svc` | `parikshahub_audit` (`svc_audit`) | `event_log` (hash-chained, trigger-immutable) |
+
+---
+
+## 6. Scenario Verification Table (`DOC-02`)
+
+| Scenario | Tier | In-Process / Vitest (`seed=42`) | Compose Live Container Status |
+|---|---|---|---|
+| **SC-01** .. **SC-18** (All 18 scenarios) | P0 / P1 / P2 | **PASS (18/18 passed)** via `tools/parikshahub_scenarios` & Vitest (`42 files / 78 tests`) | Pending live Docker Desktop daemon (`com.docker.service` offline on host) |
+
+---
+
+## 7. Honest Not-Done / Known Limitations & AI Log (`DOC-09`, `DOC-10`)
+
+- **Containerized Runtime Execution:** Multi-container boot (`docker compose up --build`), live PostgreSQL migration execution, RabbitMQ live shoving, MinIO presigned transfers, and `docker compose run --rm tools test` / `scenarios` await an active Docker daemon; every runtime item on [COMPLETION_BOARD.md](../COMPLETION_BOARD.md) remains honestly `[ ]` with `> PARTIAL:` notes until verified in containers.
+- **Load & VM Deployment (`LOAD-*`, `OPS-01..09`, `VID-*`):** k6 script [result-lookup.js](../tools/parikshahub_loadtest/result-lookup.js) and extrapolation plans in [operations.md](./operations.md) are authored; live VM benchmarks, TLS domain verification, and walkthrough video upload remain pending deployment.
+- **Role-Specific Staff UI Screens (`UI-10..18`):** Login, demo credential quick-fill for all 12 roles, OTP/JWT refresh, Candidate Application/Fee/Admit-Card portal, Public Result Lookup/QR Verify, and Sysops VirtualClock panel are built; specialized Reviewer/Subject-Expert/Chairman/Finance staff screens remain unticked in Phase 2 UI work.
+- **AI Assistance Verification:** Every generated module and verification pass is logged in [ai-usage.md](./ai-usage.md).
+
