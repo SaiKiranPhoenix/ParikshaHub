@@ -30,6 +30,7 @@
 
 ### 2.1 Result-Day Peak (`20 lakh lookups / hour`)
 - **Arithmetic:** `2,000,000 / 3,600 = ~556 RPS average`; first-5-minute spike (`10×–20×` burst) = **`5,500–11,000 RPS`**.
+- **Gateway Minimal Hot Path (`GW-11`):** `/api/public/results/lookup`, `/api/public/verify/:token`, and `/v/:token` mount ahead of generic RBAC/JWT/JWKS/Idempotency-Key policy resolution, executing only: correlation/trace header -> maintenance flag check (1s cached) -> `LOOKUP` token-bucket limiter -> `query` bulkhead & circuit breaker -> upstream `query_svc`. Measured in-process Supertest overhead is `< 2 ms` per request.
 - **Isolation Proof (`SC-12`):** `parikshahub_query_svc` performs zero synchronous HTTP/RPC calls to scoring, merit, or results services (`minimalHotPath: true`), reading strictly from Redis / local read DB gated by `release_pointer + Clock`.
 - **What Breaks First:** Single `query_svc` Node event loop saturates around ~2,500–3,500 JSON RPS before Postgres connection pool or network bandwidth saturates; scaling `query_svc` replicas `1 -> 2 -> 4` behind Caddy + Redis LRU keeps p95 latency sub-100ms.
 - **Result-Day Plan:**

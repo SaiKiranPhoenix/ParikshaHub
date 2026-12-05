@@ -7,11 +7,13 @@
   "include": ["src/**/*"],
   "references": [
     { "path": "../../packages/@parikshahub/authz" },
+    { "path": "../../packages/@parikshahub/circuit" },
     { "path": "../../packages/@parikshahub/clock" },
     { "path": "../../packages/@parikshahub/config" },
     { "path": "../../packages/@parikshahub/contracts" },
     { "path": "../../packages/@parikshahub/crypto" },
     { "path": "../../packages/@parikshahub/http" },
+    { "path": "../../packages/@parikshahub/ratelimit" },
     { "path": "../../packages/@parikshahub/telemetry" }
   ]
 }

@@ -242,13 +242,15 @@ export class ParikshaApiClient {
     const body = CreateApplicationDto.parse(payload);
     return this.request('/api/candidate/applications', {
       method: 'POST',
+      headers: { 'idempotency-key': `ui-app-${crypto.randomUUID()}` },
       body: JSON.stringify(body)
     });
   }
 
   submitApplication(id: string): Promise<ApplicationSummary> {
     return this.request(`/api/candidate/applications/${encodeURIComponent(id)}/submit`, {
-      method: 'POST'
+      method: 'POST',
+      headers: { 'idempotency-key': `ui-submit-${id}` }
     });
   }
 

@@ -22,7 +22,10 @@ const EnvSchema = z.object({
   DEPARTMENT_SVC_URL: z.string().url().default('http://parikshahub-department-svc:3000'),
   QUERY_SVC_URL: z.string().url().default('http://parikshahub-query-svc:3000'),
   AUDIT_SVC_URL: z.string().url().default('http://parikshahub-audit-svc:3000'),
-  HUB_SHARED_TOKEN_SALT: z.string().default('dev_hub_token_salt_change_in_prod')
+  REDIS_STATE_URL: z.string().min(1).optional(),
+  HUB_SHARED_TOKEN_SALT: z.string().default('dev_hub_token_salt_change_in_prod'),
+  SLOW_REQUEST_MS: z.coerce.number().int().positive().default(1_000),
+  ACCESS_LOG_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(0.1)
 });
 
 export type GatewayConfig = z.infer<typeof EnvSchema>;

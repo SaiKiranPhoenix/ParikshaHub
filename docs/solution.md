@@ -201,7 +201,7 @@ sequenceDiagram
 
 | Scenario | Tier | In-Process / Vitest (`seed=42`) | Compose Live Container Status |
 |---|---|---|---|
-| **SC-01** .. **SC-18** (All 18 scenarios) | P0 / P1 / P2 | **PASS (18/18 passed)** via `tools/parikshahub_scenarios` & Vitest (`45 files / 91 tests`) | Pending live Docker Desktop daemon (`com.docker.service` offline on host) |
+| **SC-01** .. **SC-18** (All 18 scenarios) | P0 / P1 / P2 | **PASS (18/18 passed)** via `tools/parikshahub_scenarios` & Vitest (`45 files / 95 tests`) | Pending live Docker Desktop daemon (`com.docker.service` offline on host) |
 
 ---
 

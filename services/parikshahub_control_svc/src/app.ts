@@ -17,6 +17,12 @@ const PublishConfigDto = z.object({
   windows: ExamConfigWindowDto
 });
 
+const FeatureFlagsDto = z.object({
+  maintenanceMode: z.boolean().optional(),
+  readOnlyMode: z.boolean().optional(),
+  reason: z.string().max(300).optional()
+});
+
 export function buildApp(deps: {
   serviceName: string;
   control: ControlService;
@@ -55,6 +61,16 @@ export function buildApp(deps: {
     router.post('/clock/resume', async (req, res) => {
       const snap = await deps.control.resumeClock(req.ctx?.correlationId ?? 'clock-resume');
       res.json(snap);
+    });
+
+    router.get('/flags', (_req, res) => {
+      res.json(deps.control.getFeatureFlags());
+    });
+
+    router.post('/flags', validateBody(FeatureFlagsDto), async (req, res) => {
+      const body = req.body as z.infer<typeof FeatureFlagsDto>;
+      const updated = await deps.control.setFeatureFlags(body);
+      res.json(updated);
     });
 
     router.get('/exam-configs/current', (_req, res) => {
