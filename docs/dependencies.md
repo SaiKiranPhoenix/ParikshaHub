@@ -14,6 +14,8 @@
 | Mailpit | Local SMTP sink + HTTP API for notification assertions | Fast deterministic email sink for the 3rd notification channel and verification | Real SMTP provider (cost, rate limits, external flakiness in automated tests) |
 | Caddy 2 | Edge reverse proxy, automatic TLS, HTTP/2, static UI serving | Zero-config auto-TLS for public VM deployment | Nginx + Certbot (more moving parts for automatic TLS renewal) |
 | OpenTelemetry Collector + Jaeger + Prometheus + Grafana | Distributed tracing, metrics scraping, dashboards | Traces `correlationId` / `traceparent` across HTTP and AMQP boundaries | Ad-hoc logs only (harder to prove cross-service causality) |
+| `grafana/k6` | Result-day & admit-card burst load testing (`tools` & `loadtest` profile) | Scriptable JS load profiles with p95/error-rate thresholds runnable directly in Compose | JMeter / Locust (heavier JVM/Python footprint inside container) |
+| `parikshahub-ops-sidecar` (Node 24 + Unix Docker socket) | Restricted container kill/restart/status control for `sysops` chaos drills (`INF-17`) | Isolates Docker socket access from application containers with constant-time token + `parikshahub-*` allowlist | Mounting `/var/run/docker.sock` directly into `control_svc` (larger blast radius) |
 
 ## Root Tooling Dependencies
 

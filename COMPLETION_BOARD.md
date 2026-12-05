@@ -280,35 +280,48 @@ docs/
 ## 8. INFRASTRUCTURE & ONE-COMMAND ENVIRONMENT (INF) — `infra/`, `docker-compose.yml`
 
 - [ ] **INF-01** [P0] Root `docker-compose.yml`: every service, worker, Postgres, Redis ×2, RabbitMQ, MinIO, simulators, UI, edge; **`docker compose up --build` is the one command** from a fresh clone
-  > PARTIAL: Root `docker-compose.yml` updated with all P0 services, simulators (`sim-payment`, `sim-hub`), static Nginx `parikshahub-ui`, `caddy` reverse proxy, `tools`, `scenarios`, and `obs`; validated via `docker compose config -q`. Runtime `up --build` pending Docker daemon.
+  > PARTIAL: Root `docker-compose.yml` + `.dockerignore` wired with all 17 services, 5 simulators, `migrator`, `seed`, `parikshahub-ops-sidecar`, static Nginx `parikshahub-ui`, `caddy`, `tools`, `scenarios`, `loadtest`, and `obs`; validated via `docker compose config -q` and `tools/ops/infra.test.ts`.
+  > BLOCKED: Live `docker compose up --build` cannot execute yet because `com.docker.service` (Docker Desktop Service) is stopped and requires host/admin launch.
 - [ ] **INF-02** [P0] Compose profiles: `core`, `sims`, `obs`, `ui`, `tools`, `loadtest`; default `up` starts the whole platform with demo data
-  > PARTIAL: Default stack + `obs`, `tools`, and `scenarios` profiles wired and validated; `loadtest` + P1 services pending.
+  > PARTIAL: Default `up` starts all core services, simulators, UI, `migrator`, and `seed`; optional profiles `obs`, `tools`, `scenarios`, and `loadtest` are wired and validated (`docker compose --profile ... config -q`).
+  > BLOCKED: Live multi-profile `up --build` pending Docker Desktop daemon.
 - [ ] **INF-03** [P0] Postgres init script: create database **and** least-privilege role per service (a service role cannot connect to another service's DB)
-  > PARTIAL: `infra/postgres/init-databases.sh` created for all 16 databases and least-privilege roles; pending live container verification.
+  > PARTIAL: `infra/postgres/init-databases.sh` creates all 16 isolated DBs/roles (`REVOKE ALL ON DATABASE ... FROM PUBLIC`) and `tools/ops/compose-ops.mjs verify-isolation` tests cross-DB denial; pending live Postgres container verification.
 - [ ] **INF-04** [P0] One-shot `migrator` jobs run each service's migrations before it starts (`depends_on: service_completed_successfully`)
+  > PARTIAL: `infra/postgres/migrate-all.sh` and `migrator` Compose job added (`depends_on: migrator: condition: service_completed_successfully` on all 16 DB services, verified in `tools/ops/infra.test.ts`); pending live container boot.
 - [ ] **INF-05** [P0] RabbitMQ `definitions.json` loaded at boot: exchanges, quorum queues, bindings, DLX/DLQ, TTL retry queues (e.g. 5 s / 30 s / 5 min), priority lane queues, policies (length limits, overflow=reject-publish for back-pressure)
-  > PARTIAL: `infra/rabbitmq/definitions.json` & `rabbitmq.conf` created; pending live RabbitMQ boot check.
+  > PARTIAL: `infra/rabbitmq/definitions.json`, `rabbitmq.conf`, and `enabled_plugins` complete with 3 TTL retry tiers (`5s/30s/300s`) + DLQs + bindings across all 17 work queues and priority lanes (`infra.test.ts` passed); pending live RabbitMQ boot check.
 - [ ] **INF-06** [P0] Redis config: `redis-cache` (allkeys-lru), `redis-state` (AOF everysec, noeviction); documented which keys live where
-  > PARTIAL: `infra/redis/redis-cache.conf`, `redis-state.conf`, and `infra/redis/README.md` created; pending live container verification.
+  > PARTIAL: `infra/redis/redis-cache.conf`, `redis-state.conf`, and `infra/redis/README.md` verified by `infra.test.ts`; pending live container verification.
 - [ ] **INF-07** [P0] MinIO + bucket bootstrap job (`sheets`, `cards`, `photos`, `exports`, `results`), CORS, versioning on `sheets`
-  > PARTIAL: `infra/minio/init-buckets.sh` & `minio-init` job created; CORS & live container verification pending.
+  > PARTIAL: `infra/minio/init-buckets.sh` and `MINIO_API_CORS_ALLOW_ORIGIN` configured for all 5 private buckets, `sheets` versioning, and browser CORS (`infra.test.ts` passed); pending live MinIO container check.
 - [ ] **INF-08** [P0] Healthchecks + readiness on all containers; `depends_on` with health conditions; restart policy `unless-stopped`
+  > PARTIAL: Healthchecks added across infra, services, simulators, `parikshahub-ui` (`apps/parikshahub_ui/Dockerfile`), `caddy`, `prometheus`, `grafana`, and `parikshahub-ops-sidecar`, with `restart: unless-stopped` and `service_healthy` / `service_completed_successfully` dependencies; pending live container check.
 - [ ] **INF-09** [P0] Seed container: demo data via real APIs/events (small by default; flag for large)
+  > PARTIAL: One-shot `seed` container (`tools/seed-demo.mjs`) wired in `docker-compose.yml` driving real Gateway HTTP endpoints (`/api/staff/control/seed`, OTP login, draft/submit application, fee initiation) with `SEED_SCALE` / `SEED_VALUE`; pending live container execution.
 - [ ] **INF-10** [P0] `tools` container (Node + pnpm + k6 CLI/or separate image) so **tests, scenario runner and load test run without installing anything**: `docker compose run --rm tools test`, `... scenarios run all`, `... loadtest`
-  > PARTIAL: `tools` and `scenarios` services wired in `docker-compose.yml`; k6 container image & live Docker execution pending.
+  > PARTIAL: Dedicated `tools/Dockerfile` (Node 24.15 + pnpm + `k6` + `docker-cli` + `psql`) and `tools/docker-tools-entrypoint.sh` plus `loadtest` (`grafana/k6:0.56.0`) and `scenarios` services wired; pending live Docker build/run.
 - [ ] **INF-11** [P0] Scale any worker: `docker compose up -d --scale parikshahub-scoring-worker=3`; every worker is stateless and safe to run N copies; documented in README
-  > PARTIAL: Stateless scaling configured cleanly (no host ports bound on `admitcard`, `scoring`, `query`) and documented in `README.md`; live `--scale` test pending Docker daemon.
+  > PARTIAL: Stateless scaling configured (zero host ports on workers, `Makefile` `scale-workers` target, documented in `README.md`); live `--scale` verification pending Docker daemon.
 - [ ] **INF-12** [P0] Stop/kill/restart one component without touching the rest: documented commands + scripts; each component restarts cleanly and rejoins
+  > PARTIAL: `tools/ops/compose-ops.mjs kill-restart`, `Makefile` `kill-restart` target, and `README.md` commands added; live kill/restart verification pending Docker daemon.
 - [ ] **INF-13** [P1] Observability stack in `obs` profile: OTel collector, Jaeger, Prometheus, Grafana (provisioned datasource + dashboards), RabbitMQ prometheus plugin
+  > PARTIAL: `infra/obs/prometheus.yml` (all 17 services + `rabbitmq:15692`), `infra/rabbitmq/enabled_plugins` (`rabbitmq_prometheus`), OTel collector, Jaeger, and Grafana provisioning (`datasources.yml`, `dashboards.yml`, `parikshahub-overview.json`) added and verified in `infra.test.ts`; pending live `obs` profile verification.
 - [ ] **INF-14** [P1] Edge: Caddy (TLS, HTTP/2, compression, static UI, reverse proxy to gateway, security headers, request-size limits)
-  > PARTIAL: `caddy` container & `infra/caddy/Caddyfile` wired for static UI and API gateway; live TLS/domain verification pending.
+  > PARTIAL: `caddy` container & `infra/caddy/Caddyfile` (`CADDY_SITE_ADDRESS`, compression, HSTS/security headers, 64MB body limit, `/api/*` + `/v/*` + `/docs*` + `/healthz` + UI static proxy) configured; live TLS/domain verification pending.
 - [ ] **INF-15** [P1] Resource limits/reservations per container so a laptop can run it; documented minimum RAM
+  > PARTIAL: Per-container `deploy.resources.limits` / `reservations` added across `docker-compose.yml` and 8 GB minimum RAM documented in `README.md` and `docs/operations.md`; live footprint check pending Docker daemon.
 - [ ] **INF-16** [P1] Mailpit container as email sink (the third notification channel, justified in ADR)
+  > PARTIAL: `mailpit` container wired with healthcheck & resource limits; live SMTP/UI verification pending Docker daemon.
 - [ ] **INF-17** [P1] Ops sidecar with Docker socket (restricted, `sysops` only) so the control plane and scenario runner can kill/restart containers; clearly flagged as a demo/ops facility
+  > PARTIAL: Restricted `parikshahub-ops-sidecar` (`tools/ops-sidecar/server.mjs`) with constant-time `x-ops-token`, `parikshahub-*` allowlist, and `ENABLE_OPS_SIDECAR` flag wired in `docker-compose.yml` and documented in `README.md` & `docs/dependencies.md`; pending live container verification.
 - [ ] **INF-18** [P1] Named volumes for Postgres, RabbitMQ, MinIO, Redis-state; `reset` command wipes cleanly
+  > PARTIAL: Named volumes (`pgdata`, `redis_state_data`, `rabbitmq_data`, `minio_data`, `caddy_data`), `Makefile` `reset-demo`, and `tools/ops/compose-ops.mjs reset` configured; live wipe verification pending Docker daemon.
 - [ ] **INF-19** [P1] Startup ordering resilience test: start services in random order, platform converges
+  > PARTIAL: `tools/ops/compose-ops.mjs random-order-boot` implemented (`Makefile` `verify-inf` target); live execution pending Docker daemon.
 - [ ] **INF-20** [P2] PgBouncer in front of Postgres; connection budgets per service
 - [ ] **INF-21** [P2] Postgres tuning notes (shared_buffers, WAL, autovacuum for large tables) in operations doc
+  > PARTIAL: PostgreSQL tuning table (`shared_buffers`, `work_mem`, `wal_level`, `autovacuum` on `outbox_events`/`scores`/`sheets`, PgBouncer note) added in `docs/operations.md` §1b; live 9L PG profiling pending.
 - [ ] **INF-22** [P3] Loki + Promtail for log search by `correlationId`
 - [ ] **INF-23** [P3] Compose "lite" profile that co-locates low-traffic services in fewer containers for small hosts (network boundaries unchanged)
 

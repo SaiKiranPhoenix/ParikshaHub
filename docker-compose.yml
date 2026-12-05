@@ -12,6 +12,16 @@ x-node-env: &node-env
   S3_SECRET_KEY: ${S3_SECRET_KEY:-parikshahub_minio_dev_secret}
   S3_FORCE_PATH_STYLE: "true"
   CONTROL_SVC_URL: http://parikshahub-control-svc:3000
+  OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
+
+x-svc-resources: &svc-resources
+  deploy:
+    resources:
+      limits:
+        memory: 256M
+        cpus: "0.50"
+      reservations:
+        memory: 64M
 
 services:
   # ==================== INFRASTRUCTURE ====================
@@ -43,11 +53,48 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./infra/postgres/init-databases.sh:/docker-entrypoint-initdb.d/01-init.sh:ro
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.00"
+        reservations:
+          memory: 128M
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${PG_SUPERUSER:-postgres}"]
       interval: 5s
       timeout: 5s
       retries: 20
+
+  migrator:
+    image: postgres:17.4-alpine
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PG_HOST: postgres
+      PG_PORT: "5432"
+      PG_PASSWORD_IDENTITY: ${PG_PASSWORD_IDENTITY:-dev_pw_identity}
+      PG_PASSWORD_REGISTRATION: ${PG_PASSWORD_REGISTRATION:-dev_pw_registration}
+      PG_PASSWORD_PAYMENTS: ${PG_PASSWORD_PAYMENTS:-dev_pw_payments}
+      PG_PASSWORD_ALLOCATION: ${PG_PASSWORD_ALLOCATION:-dev_pw_allocation}
+      PG_PASSWORD_ADMITCARD: ${PG_PASSWORD_ADMITCARD:-dev_pw_admitcard}
+      PG_PASSWORD_SCANNING: ${PG_PASSWORD_SCANNING:-dev_pw_scanning}
+      PG_PASSWORD_ATTENDANCE: ${PG_PASSWORD_ATTENDANCE:-dev_pw_attendance}
+      PG_PASSWORD_ANSWERKEY: ${PG_PASSWORD_ANSWERKEY:-dev_pw_answerkey}
+      PG_PASSWORD_SCORING: ${PG_PASSWORD_SCORING:-dev_pw_scoring}
+      PG_PASSWORD_MERIT: ${PG_PASSWORD_MERIT:-dev_pw_merit}
+      PG_PASSWORD_RESULTS: ${PG_PASSWORD_RESULTS:-dev_pw_results}
+      PG_PASSWORD_NOTIFICATION: ${PG_PASSWORD_NOTIFICATION:-dev_pw_notification}
+      PG_PASSWORD_DEPARTMENT: ${PG_PASSWORD_DEPARTMENT:-dev_pw_department}
+      PG_PASSWORD_QUERY: ${PG_PASSWORD_QUERY:-dev_pw_query}
+      PG_PASSWORD_AUDIT: ${PG_PASSWORD_AUDIT:-dev_pw_audit}
+      PG_PASSWORD_CONTROL: ${PG_PASSWORD_CONTROL:-dev_pw_control}
+    volumes:
+      - ./infra/postgres/migrate-all.sh:/migrate-all.sh:ro
+      - ./services:/services:ro
+    entrypoint: ["/bin/bash", "/migrate-all.sh"]
 
   redis-cache:
     image: redis:7.4-alpine
@@ -55,6 +102,11 @@ services:
     command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
     volumes:
       - ./infra/redis/redis-cache.conf:/usr/local/etc/redis/redis.conf:ro
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.25"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -68,6 +120,11 @@ services:
     volumes:
       - ./infra/redis/redis-state.conf:/usr/local/etc/redis/redis.conf:ro
       - redis_state_data:/data
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.25"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -84,6 +141,14 @@ services:
       - rabbitmq_data:/var/lib/rabbitmq
       - ./infra/rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
       - ./infra/rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
+      - ./infra/rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "0.75"
+        reservations:
+          memory: 128M
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
@@ -97,11 +162,17 @@ services:
     environment:
       MINIO_ROOT_USER: ${S3_ACCESS_KEY:-parikshahub_minio}
       MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-parikshahub_minio_dev_secret}
+      MINIO_API_CORS_ALLOW_ORIGIN: ${MINIO_API_CORS_ALLOW_ORIGIN:-http://localhost,http://localhost:5173,http://127.0.0.1}
     ports:
       - "9000:9000"
       - "9001:9001"
     volumes:
       - minio_data:/data
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+          cpus: "0.50"
     healthcheck:
       test: ["CMD", "mc", "ready", "local"]
       interval: 5s
@@ -110,12 +181,14 @@ services:
 
   minio-init:
     image: minio/mc:RELEASE.2025-02-21T16-00-46Z
+    restart: "no"
     depends_on:
       minio:
         condition: service_healthy
     environment:
       MINIO_ROOT_USER: ${S3_ACCESS_KEY:-parikshahub_minio}
       MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-parikshahub_minio_dev_secret}
+      MINIO_API_CORS_ALLOW_ORIGIN: ${MINIO_API_CORS_ALLOW_ORIGIN:-http://localhost,http://localhost:5173,http://127.0.0.1}
     volumes:
       - ./infra/minio/init-buckets.sh:/init-buckets.sh:ro
     entrypoint: ["/bin/sh", "/init-buckets.sh"]
@@ -126,6 +199,11 @@ services:
     ports:
       - "8025:8025"
       - "1025:1025"
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: "0.25"
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8025/api/v1/info"]
       interval: 10s
@@ -134,6 +212,7 @@ services:
 
   # ==================== CORE SERVICES ====================
   parikshahub-control-svc:
+    <<: *svc-resources
     build:
       context: .
       dockerfile: Dockerfile
@@ -147,14 +226,15 @@ services:
       DATABASE_URL: postgres://svc_control:${PG_PASSWORD_CONTROL:-dev_pw_control}@postgres:5432/parikshahub_control
       ALLOW_VIRTUAL_CLOCK: ${ALLOW_VIRTUAL_CLOCK:-true}
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
       redis-state:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
 
   parikshahub-identity-svc:
+    <<: *svc-resources
     build:
       context: .
       dockerfile: Dockerfile
@@ -170,14 +250,15 @@ services:
       JWT_AUDIENCE: ${JWT_AUDIENCE:-parikshahub-api}
       OTP_DEV_ECHO: ${OTP_DEV_ECHO:-true}
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
       redis-state:
         condition: service_healthy
       parikshahub-control-svc:
         condition: service_healthy
 
   parikshahub-gateway-svc:
+    <<: *svc-resources
     build:
       context: .
       dockerfile: Dockerfile
@@ -210,6 +291,8 @@ services:
       JWT_AUDIENCE: ${JWT_AUDIENCE:-parikshahub-api}
       HUB_SHARED_TOKEN_SALT: ${HUB_SHARED_TOKEN_SALT:-dev_hub_token_salt_change_in_prod}
     depends_on:
+      redis-cache:
+        condition: service_healthy
       redis-state:
         condition: service_healthy
       parikshahub-identity-svc:
@@ -219,6 +302,7 @@ services:
 
   # ==================== P0 DOMAIN SERVICES ====================
   parikshahub-registration-svc:
+    <<: *svc-resources
     build:
       context: .
       dockerfile: Dockerfile
@@ -231,14 +315,17 @@ services:
       PORT: "3000"
       DATABASE_URL: postgres://svc_registration:${PG_PASSWORD_REGISTRATION:-dev_pw_registration}@postgres:5432/parikshahub_registration
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
       minio-init:
         condition: service_completed_successfully
       rabbitmq:
         condition: service_healthy
+      parikshahub-control-svc:
+        condition: service_healthy
 
   parikshahub-sim-payment-svc:
+    <<: *svc-resources
     build:
       context: .
       dockerfile: Dockerfile
@@ -250,8 +337,12 @@ services:
       SERVICE_NAME: parikshahub_sim_payment_svc
       PORT: "3000"
       PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-dev_payment_webhook_secret_change_in_prod}
+    depends_on:
+      parikshahub-control-svc:
+        condition: service_healthy
 
   parikshahub-payments-svc:
+    <<: *svc-resources
     build:
       context: .
       dockerfile: Dockerfile
@@ -263,17 +354,20 @@ services:
       SERVICE_NAME: parikshahub_payments_svc
       PORT: "3000"
       DATABASE_URL: postgres://svc_payments:${PG_PASSWORD_PAYMENTS:-dev_pw_payments}@postgres:5432/parikshahub_payments
-      PAYMENT_GATEWAY_URL: http://parikshahub-sim-payment-svc:3000
+      SIM_PAYMENT_URL: http://parikshahub-sim-payment-svc:3000
       PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-dev_payment_webhook_secret_change_in_prod}
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
       rabbitmq:
         condition: service_healthy
       parikshahub-sim-payment-svc:
         condition: service_healthy
+      parikshahub-control-svc:
+        condition: service_healthy
 
   parikshahub-allocation-svc:
+    <<: *svc-resources
     build:
       context: .
       dockerfile: Dockerfile
@@ -286,12 +380,15 @@ services:
       PORT: "3000"
       DATABASE_URL: postgres://svc_allocation:${PG_PASSWORD_ALLOCATION:-dev_pw_allocation}@postgres:5432/parikshahub_allocation
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
       rabbitmq:
+        condition: service_healthy
+      parikshahub-control-svc:
         condition: service_healthy
 
   parikshahub-admitcard-svc:
+    <<: *svc-resources
     build:
       context: .
       dockerfile: Dockerfile
@@ -304,16 +401,19 @@ services:
       PORT: "3000"
       DATABASE_URL: postgres://svc_admitcard:${PG_PASSWORD_ADMITCARD:-dev_pw_admitcard}@postgres:5432/parikshahub_admitcard
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
       redis-state:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
       minio-init:
         condition: service_completed_successfully
+      parikshahub-control-svc:
+        condition: service_healthy
 
   parikshahub-scanning-svc:
+    <<: *svc-resources
     build:
       context: .
       dockerfile: Dockerfile
@@ -326,14 +426,17 @@ services:
       PORT: "3000"
       DATABASE_URL: postgres://svc_scanning:${PG_PASSWORD_SCANNING:-dev_pw_scanning}@postgres:5432/parikshahub_scanning
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
       rabbitmq:
         condition: service_healthy
       minio-init:
         condition: service_completed_successfully
+      parikshahub-control-svc:
+        condition: service_healthy
 
   parikshahub-sim-hub-svc:
+    <<: *svc-resources
     build:
       context: .
       dockerfile: Dockerfile
@@ -345,8 +448,12 @@ services:
       SERVICE_NAME: parikshahub_sim_hub_svc
       PORT: "3000"
       SCANNING_SVC_URL: http://parikshahub-scanning-svc:3000
+    depends_on:
+      parikshahub-control-svc:
+        condition: service_healthy
 
   parikshahub-answerkey-svc:
+    <<: *svc-resources
     build:
       context: .
       dockerfile: Dockerfile
@@ -359,12 +466,15 @@ services:
       PORT: "3000"
       DATABASE_URL: postgres://svc_answerkey:${PG_PASSWORD_ANSWERKEY:-dev_pw_answerkey}@postgres:5432/parikshahub_answerkey
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
       rabbitmq:
+        condition: service_healthy
+      parikshahub-control-svc:
         condition: service_healthy
 
   parikshahub-scoring-svc:
+    <<: *svc-resources
     build:
       context: .
       dockerfile: Dockerfile
@@ -377,12 +487,15 @@ services:
       PORT: "3000"
       DATABASE_URL: postgres://svc_scoring:${PG_PASSWORD_SCORING:-dev_pw_scoring}@postgres:5432/parikshahub_scoring
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
       rabbitmq:
+        condition: service_healthy
+      parikshahub-control-svc:
         condition: service_healthy
 
   parikshahub-merit-svc:
+    <<: *svc-resources
     build:
       context: .
       dockerfile: Dockerfile
@@ -395,12 +508,15 @@ services:
       PORT: "3000"
       DATABASE_URL: postgres://svc_merit:${PG_PASSWORD_MERIT:-dev_pw_merit}@postgres:5432/parikshahub_merit
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
       rabbitmq:
+        condition: service_healthy
+      parikshahub-control-svc:
         condition: service_healthy
 
   parikshahub-results-svc:
+    <<: *svc-resources
     build:
       context: .
       dockerfile: Dockerfile
@@ -413,14 +529,19 @@ services:
       PORT: "3000"
       DATABASE_URL: postgres://svc_results:${PG_PASSWORD_RESULTS:-dev_pw_results}@postgres:5432/parikshahub_results
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
       redis-state:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+      parikshahub-control-svc:
+        condition: service_healthy
 
   parikshahub-query-svc:
+    <<: *svc-resources
     build:
       context: .
       dockerfile: Dockerfile
@@ -433,17 +554,20 @@ services:
       PORT: "3000"
       DATABASE_URL: postgres://svc_query:${PG_PASSWORD_QUERY:-dev_pw_query}@postgres:5432/parikshahub_query
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
       redis-cache:
         condition: service_healthy
       redis-state:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      parikshahub-control-svc:
+        condition: service_healthy
 
   # ==================== P1 SERVICES & SIMULATORS ====================
   parikshahub-attendance-svc:
+    <<: *svc-resources
     build:
       context: .
       dockerfile: Dockerfile
@@ -456,12 +580,15 @@ services:
       PORT: "3000"
       DATABASE_URL: postgres://svc_attendance:${PG_PASSWORD_ATTENDANCE:-dev_pw_attendance}@postgres:5432/parikshahub_attendance
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
       rabbitmq:
+        condition: service_healthy
+      parikshahub-control-svc:
         condition: service_healthy
 
   parikshahub-sim-sms-svc:
+    <<: *svc-resources
     build:
       context: .
       dockerfile: Dockerfile
@@ -472,8 +599,12 @@ services:
       <<: *node-env
       SERVICE_NAME: parikshahub_sim_sms_svc
       PORT: "3000"
+    depends_on:
+      parikshahub-control-svc:
+        condition: service_healthy
 
   parikshahub-sim-whatsapp-svc:
+    <<: *svc-resources
     build:
       context: .
       dockerfile: Dockerfile
@@ -484,8 +615,12 @@ services:
       <<: *node-env
       SERVICE_NAME: parikshahub_sim_whatsapp_svc
       PORT: "3000"
+    depends_on:
+      parikshahub-control-svc:
+        condition: service_healthy
 
   parikshahub-notification-svc:
+    <<: *svc-resources
     build:
       context: .
       dockerfile: Dockerfile
@@ -500,14 +635,21 @@ services:
       SMS_SIM_URL: http://parikshahub-sim-sms-svc:3000
       WHATSAPP_SIM_URL: http://parikshahub-sim-whatsapp-svc:3000
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
       redis-state:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      parikshahub-sim-sms-svc:
+        condition: service_healthy
+      parikshahub-sim-whatsapp-svc:
+        condition: service_healthy
+      parikshahub-control-svc:
+        condition: service_healthy
 
   parikshahub-department-svc:
+    <<: *svc-resources
     build:
       context: .
       dockerfile: Dockerfile
@@ -520,12 +662,15 @@ services:
       PORT: "3000"
       DATABASE_URL: postgres://svc_department:${PG_PASSWORD_DEPARTMENT:-dev_pw_department}@postgres:5432/parikshahub_department
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
       rabbitmq:
+        condition: service_healthy
+      parikshahub-control-svc:
         condition: service_healthy
 
   parikshahub-sim-department-svc:
+    <<: *svc-resources
     build:
       context: .
       dockerfile: Dockerfile
@@ -540,8 +685,11 @@ services:
     depends_on:
       parikshahub-department-svc:
         condition: service_healthy
+      parikshahub-control-svc:
+        condition: service_healthy
 
   parikshahub-audit-svc:
+    <<: *svc-resources
     build:
       context: .
       dockerfile: Dockerfile
@@ -554,9 +702,11 @@ services:
       PORT: "3000"
       DATABASE_URL: postgres://svc_audit:${PG_PASSWORD_AUDIT:-dev_pw_audit}@postgres:5432/parikshahub_audit
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
       rabbitmq:
+        condition: service_healthy
+      parikshahub-control-svc:
         condition: service_healthy
 
   # ==================== FRONTEND & EDGE PROXY ====================
@@ -565,17 +715,90 @@ services:
       context: .
       dockerfile: apps/parikshahub_ui/Dockerfile
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: "0.25"
 
   caddy:
     image: caddy:2.9-alpine
     restart: unless-stopped
     ports:
       - "80:80"
+      - "443:443"
+    environment:
+      CADDY_SITE_ADDRESS: ${CADDY_SITE_ADDRESS:-:80}
     volumes:
       - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: "0.25"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:80/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
     depends_on:
-      - parikshahub-gateway-svc
-      - parikshahub-ui
+      parikshahub-gateway-svc:
+        condition: service_healthy
+      parikshahub-ui:
+        condition: service_healthy
+
+  # ==================== SEED & DEMO/OPS SIDECAR ====================
+  seed:
+    image: node:24.15.0-alpine
+    restart: "no"
+    environment:
+      GATEWAY_URL: http://parikshahub-gateway-svc:3000
+      SEED_SCALE: ${SEED_SCALE:-small}
+      SEED_VALUE: ${SEED_VALUE:-42}
+    volumes:
+      - ./tools/seed-demo.mjs:/seed-demo.mjs:ro
+    entrypoint: ["node", "/seed-demo.mjs"]
+    depends_on:
+      parikshahub-gateway-svc:
+        condition: service_healthy
+      parikshahub-identity-svc:
+        condition: service_healthy
+      parikshahub-control-svc:
+        condition: service_healthy
+      parikshahub-registration-svc:
+        condition: service_healthy
+      parikshahub-payments-svc:
+        condition: service_healthy
+
+  # DEMO/OPS FACILITY ONLY: Restricted Docker socket proxy for sysops / chaos drills (INF-17)
+  parikshahub-ops-sidecar:
+    image: node:24.15.0-alpine
+    restart: unless-stopped
+    environment:
+      PORT: "3099"
+      ENABLE_OPS_SIDECAR: ${ENABLE_OPS_SIDECAR:-true}
+      OPS_SIDECAR_TOKEN: ${OPS_SIDECAR_TOKEN:-dev_ops_sidecar_token}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./tools/ops-sidecar/server.mjs:/server.mjs:ro
+    entrypoint: ["node", "/server.mjs"]
+    deploy:
+      resources:
+        limits:
+          memory: 96M
+          cpus: "0.20"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3099/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
 
   # ==================== OBSERVABILITY (profile: obs) ====================
   jaeger:
@@ -584,6 +807,11 @@ services:
     restart: unless-stopped
     ports:
       - "16686:16686"
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+          cpus: "0.50"
 
   otel-collector:
     image: otel/opentelemetry-collector:0.122.0
@@ -591,6 +819,11 @@ services:
     restart: unless-stopped
     volumes:
       - ./infra/obs/otel-collector.yaml:/etc/otelcol/config.yaml:ro
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.25"
     depends_on:
       - jaeger
 
@@ -602,6 +835,16 @@ services:
       - "9090:9090"
     volumes:
       - ./infra/obs/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+          cpus: "0.50"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9090/-/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
 
   grafana:
     image: grafana/grafana:11.6.0
@@ -609,20 +852,36 @@ services:
     restart: unless-stopped
     ports:
       - "3001:3000"
+    volumes:
+      - ./infra/obs/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/obs/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.25"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
     depends_on:
-      - prometheus
+      prometheus:
+        condition: service_healthy
 
-  # ==================== TOOLS & TEST RUNNER (profile: tools) ====================
+  # ==================== TOOLS, SCENARIOS & LOADTEST ====================
   tools:
-    image: node:24.15.0-alpine
+    build:
+      context: .
+      dockerfile: tools/Dockerfile
     profiles: ["tools"]
-    working_dir: /app
     environment:
       <<: *node-env
       GATEWAY_URL: http://parikshahub-gateway-svc:3000
+      TARGET_URL: http://parikshahub-gateway-svc:3000
+      PG_HOST: postgres
     volumes:
-      - .:/app
-    entrypoint: ["/bin/sh", "-c", "corepack enable && pnpm \"$@\"", "--"]
+      - /var/run/docker.sock:/var/run/docker.sock
 
   scenarios:
     build:
@@ -636,8 +895,21 @@ services:
       GATEWAY_URL: http://parikshahub-gateway-svc:3000
     entrypoint: ["node", "dist/cli.js"]
 
+  loadtest:
+    image: grafana/k6:0.56.0
+    profiles: ["loadtest"]
+    environment:
+      TARGET_URL: http://parikshahub-gateway-svc:3000
+    volumes:
+      - ./tools/parikshahub_loadtest:/scripts:ro
+    command: ["run", "/scripts/result-lookup.js"]
+    depends_on:
+      parikshahub-gateway-svc:
+        condition: service_healthy
+
 volumes:
   pgdata:
   redis_state_data:
   rabbitmq_data:
   minio_data:
+  caddy_data:
