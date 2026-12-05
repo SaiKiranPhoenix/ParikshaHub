@@ -256,16 +256,16 @@ docs/
 - [x] **PKG-03** [P0] `clock`: `Clock` interface, `SystemClock`, `VirtualClock`, `RemoteClock` (polls/subscribes to control svc ≤250 ms), `sleepUntil`, injected everywhere
 - [x] **PKG-04** [P0] `contracts`: Zod schemas for every REST DTO and every event payload, versioned (`v1`, `v2`), TS types exported, JSON-schema export for docs
 - [x] **PKG-05** [P0] `events`: envelope builder/validator, topology constants (exchange, routing keys, queue names), producer/consumer helpers
-- [ ] **PKG-06** [P0] `db`: Drizzle helpers, transaction wrapper, advisory-lock helper, optimistic `version` helper, migration runner, `ON CONFLICT` helpers, bulk insert in chunks
-- [ ] **PKG-07** [P0] `outbox`: write event in the **same transaction** as state change; relay with `FOR UPDATE SKIP LOCKED`, publisher confirms, ordered per aggregate, backoff, metrics (lag, size)
-- [ ] **PKG-08** [P0] `inbox`: `processed_events(event_id, consumer)` unique insert in the handler transaction; at-least-once in, effectively-once out
-- [ ] **PKG-09** [P0] `queue`: worker framework — concurrency, prefetch (back-pressure), retry via TTL retry queues with exponential backoff + jitter, DLQ with failure reason headers, poison-message classification (retryable vs permanent), pause/resume, graceful drain on SIGTERM, priority lanes, metrics
+- [x] **PKG-06** [P0] `db`: Drizzle helpers, transaction wrapper, advisory-lock helper, optimistic `version` helper, migration runner, `ON CONFLICT` helpers, bulk insert in chunks
+- [x] **PKG-07** [P0] `outbox`: write event in the **same transaction** as state change; relay with `FOR UPDATE SKIP LOCKED`, publisher confirms, ordered per aggregate, backoff, metrics (lag, size)
+- [x] **PKG-08** [P0] `inbox`: `processed_events(event_id, consumer)` unique insert in the handler transaction; at-least-once in, effectively-once out
+- [x] **PKG-09** [P0] `queue`: worker framework — concurrency, prefetch (back-pressure), retry via TTL retry queues with exponential backoff + jitter, DLQ with failure reason headers, poison-message classification (retryable vs permanent), pause/resume, graceful drain on SIGTERM, priority lanes, metrics
 - [ ] **PKG-10** [P0] `http`: Express 5 factory — helmet, request-id/traceparent, RFC 7807 problem+json errors, Zod validation middleware, `/healthz` `/readyz` `/metrics`, graceful shutdown, body limits, timeouts
 - [ ] **PKG-11** [P0] `idempotency`: `Idempotency-Key` middleware with request-hash check (same key + different body → 422), in-progress lock, stored response replay, TTL
 - [ ] **PKG-12** [P0] `telemetry`: OpenTelemetry setup, pino logger with `correlationId`, `traceparent` propagation through HTTP **and AMQP headers**
 - [x] **PKG-13** [P0] `money`: paise integer type, safe add/sub, ledger entry types
 - [x] **PKG-14** [P0] `marks`: quarter-mark fixed-point type, scoring function (pure), normalisation function (decimal.js, half-up 2 dp), exact integer sum/sum-of-squares aggregates
-- [ ] **PKG-15** [P0] `storage`: S3 client wrapper, presigned PUT/GET, multipart helpers, content-addressed key builders, existence checks
+- [x] **PKG-15** [P0] `storage`: S3 client wrapper, presigned PUT/GET, multipart helpers, content-addressed key builders, existence checks
 - [x] **PKG-16** [P0] `crypto`: Ed25519 sign/verify with `kid`, JWKS build/parse, HMAC, SHA-256, hash-chain helper, constant-time compare
 - [ ] **PKG-17** [P0] `authz`: JWT verification, role/permission helpers, row-ownership helpers
 - [ ] **PKG-18** [P0] `testkit`: virtual clock, builders/factories (applicant, centre, sheet…), event capture, wait-for-eventually helper, invariant checker hooks, seeded PRNG
@@ -883,7 +883,7 @@ docs/
 |---|---|---|---|
 | 5. REQUIREMENTS & ANALYSIS (REQ) — `docs/requirements.md`, `docs/adr/` | 8 | 13 | 61.5% |
 | 6. REPOSITORY & DEVELOPER EXPERIENCE (REPO) | 7 | 13 | 53.8% |
-| 7. SHARED PACKAGES (PKG) — `packages/@parikshahub/*` | 8 | 23 | 34.8% |
+| 7. SHARED PACKAGES (PKG) — `packages/@parikshahub/*` | 13 | 23 | 56.5% |
 | 8. INFRASTRUCTURE & ONE-COMMAND ENVIRONMENT (INF) — `infra/`, `docker-compose.yml` | 0 | 23 | 0.0% |
 | 9. `parikshahub_gateway_svc` — edge API (GW) | 0 | 17 | 0.0% |
 | 10. `parikshahub_identity_svc` — users, roles, tokens (ID) | 0 | 15 | 0.0% |
@@ -911,4 +911,4 @@ docs/
 | 32. DOCUMENTATION DELIVERABLES (DOC) | 0 | 14 | 0.0% |
 | 33. LIVE-DEFENCE READINESS (INT) | 0 | 5 | 0.0% |
 | 34. FINAL SUBMISSION CHECKLIST (SUB) | 0 | 12 | 0.0% |
-| **TOTAL** | **23** | **516** | **4.5%** |
+| **TOTAL** | **28** | **516** | **5.4%** |
