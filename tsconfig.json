@@ -12,6 +12,11 @@
     { "path": "packages/@parikshahub/marks" },
     { "path": "packages/@parikshahub/crypto" },
     { "path": "packages/@parikshahub/contracts" },
-    { "path": "packages/@parikshahub/events" }
+    { "path": "packages/@parikshahub/events" },
+    { "path": "packages/@parikshahub/db" },
+    { "path": "packages/@parikshahub/outbox" },
+    { "path": "packages/@parikshahub/inbox" },
+    { "path": "packages/@parikshahub/queue" },
+    { "path": "packages/@parikshahub/storage" }
   ]
 }
