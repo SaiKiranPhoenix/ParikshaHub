@@ -1,0 +1,643 @@
+# AUTO-GENERATED FROM @parikshahub/contracts (node tools/generate-openapi.mjs)
+openapi: 3.1.0
+info:
+  title: ParikshaHub Gateway API
+  version: 1.0.0
+  description: "Public, candidate, scanning-hub, department, and staff APIs for the Saptagiri State Recruitment Board platform. Schemas are generated directly from @parikshahub/contracts."
+servers:
+  - url: "http://localhost"
+    description: Local Compose Caddy Edge
+  - url: "http://localhost:3000"
+    description: Gateway Direct
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT (Ed25519)
+    hubAuth:
+      type: apiKey
+      in: header
+      name: "x-hub-token"
+    deptAuth:
+      type: apiKey
+      in: header
+      name: "x-dept-api-key"
+  schemas:
+    ProblemDetails:
+      type: object
+      properties:
+        type:
+          type: string
+          default: "about:blank"
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        correlationId:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              path:
+                type: string
+              message:
+                type: string
+            required:
+              - path
+              - message
+            additionalProperties: false
+      required:
+        - title
+        - status
+      additionalProperties: false
+    RequestOtpDto:
+      type: object
+      properties:
+        identifier:
+          type: string
+          minLength: 5
+        channel:
+          type: string
+          enum:
+            - MOBILE
+            - EMAIL
+          default: MOBILE
+      required:
+        - identifier
+      additionalProperties: false
+    VerifyOtpDto:
+      type: object
+      properties:
+        identifier:
+          type: string
+          minLength: 5
+        otp:
+          type: string
+          pattern: "^\\d{6}$"
+      required:
+        - identifier
+        - otp
+      additionalProperties: false
+    StaffLoginDto:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 2
+        password:
+          type: string
+          minLength: 6
+      required:
+        - username
+        - password
+      additionalProperties: false
+    RefreshTokenDto:
+      type: object
+      properties:
+        refreshToken:
+          type: string
+          minLength: 10
+      required:
+        - refreshToken
+      additionalProperties: false
+    AuthTokenResponseDto:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+        expiresInSeconds:
+          type: integer
+          exclusiveMinimum: 0
+        user:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            role:
+              type: string
+              enum:
+                - candidate
+                - controller
+                - finance
+                - subject_expert
+                - scanning_ops
+                - reviewer
+                - department
+                - helpdesk
+                - chairman
+                - sysops
+                - admin
+                - hub
+            displayName:
+              type: string
+          required:
+            - id
+            - role
+            - displayName
+          additionalProperties: false
+      required:
+        - accessToken
+        - refreshToken
+        - expiresInSeconds
+        - user
+      additionalProperties: false
+    CreateApplicationDto:
+      type: object
+      properties:
+        examCycleId:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+          minLength: 2
+          maxLength: 120
+        dob:
+          type: string
+          pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+        email:
+          type: string
+          format: email
+        mobile:
+          type: string
+          pattern: "^\\+?\\d{10,13}$"
+        districtPreferences:
+          type: array
+          minItems: 3
+          maxItems: 3
+          items:
+            - type: string
+              minLength: 1
+            - type: string
+              minLength: 1
+            - type: string
+              minLength: 1
+        postPreferences:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          minItems: 1
+          maxItems: 20
+        needsGroundFloor:
+          type: boolean
+          default: false
+        needsScribe:
+          type: boolean
+          default: false
+        waiverClaimed:
+          type: boolean
+          default: false
+      required:
+        - examCycleId
+        - fullName
+        - dob
+        - email
+        - mobile
+        - districtPreferences
+        - postPreferences
+      additionalProperties: false
+    CreateFeePaymentDto:
+      type: object
+      properties:
+        applicationId:
+          type: string
+          format: uuid
+      required:
+        - applicationId
+      additionalProperties: false
+    CreateObjectionPaymentDto:
+      type: object
+      properties:
+        examCycleId:
+          type: string
+          format: uuid
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              shiftId:
+                type: string
+                enum:
+                  - SHIFT_1
+                  - SHIFT_2
+                  - SHIFT_3
+              questionNo:
+                type: integer
+                minimum: 1
+                maximum: 150
+              claimedAnswer:
+                type: string
+                enum:
+                  - A
+                  - B
+                  - C
+                  - D
+            required:
+              - shiftId
+              - questionNo
+              - claimedAnswer
+            additionalProperties: false
+          minItems: 1
+          maxItems: 50
+      required:
+        - examCycleId
+        - items
+      additionalProperties: false
+    TriggerAllocationDto:
+      type: object
+      properties:
+        examCycleId:
+          type: string
+          format: uuid
+        dryRun:
+          type: boolean
+          default: false
+      required:
+        - examCycleId
+      additionalProperties: false
+    CancelCentreDto:
+      type: object
+      properties:
+        examCycleId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          minLength: 3
+      required:
+        - examCycleId
+        - reason
+      additionalProperties: false
+    CreateBatchManifestDto:
+      type: object
+      properties:
+        batchId:
+          type: string
+          format: uuid
+        examCycleId:
+          type: string
+          format: uuid
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              sheetSerial:
+                type: string
+                minLength: 1
+              shiftId:
+                type: string
+                enum:
+                  - SHIFT_1
+                  - SHIFT_2
+                  - SHIFT_3
+              centreId:
+                type: string
+                format: uuid
+              applicantId:
+                type: string
+                format: uuid
+              rollNo:
+                type: string
+                minLength: 4
+              sha256:
+                type: string
+                minLength: 64
+                maxLength: 64
+              sizeBytes:
+                type: integer
+                exclusiveMinimum: 0
+            required:
+              - sheetSerial
+              - shiftId
+              - centreId
+              - applicantId
+              - rollNo
+              - sha256
+              - sizeBytes
+            additionalProperties: false
+          minItems: 1
+      required:
+        - batchId
+        - examCycleId
+        - items
+      additionalProperties: false
+    PublicResultLookupDto:
+      type: object
+      properties:
+        rollNo:
+          type: string
+          minLength: 4
+          maxLength: 32
+        dob:
+          type: string
+          pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+      required:
+        - rollNo
+        - dob
+      additionalProperties: false
+    ClockSetDto:
+      type: object
+      properties:
+        nowMs:
+          type: integer
+          minimum: 0
+        frozen:
+          type: boolean
+        reason:
+          type: string
+      required:
+        - nowMs
+      additionalProperties: false
+    ClockAdvanceDto:
+      type: object
+      properties:
+        deltaMs:
+          type: integer
+          minimum: 0
+        reason:
+          type: string
+      required:
+        - deltaMs
+      additionalProperties: false
+    SeedTriggerDto:
+      type: object
+      properties:
+        examCycleId:
+          type: string
+          format: uuid
+        scale:
+          type: string
+          enum:
+            - tiny
+            - small
+            - medium
+            - large
+          default: small
+        seed:
+          type: integer
+          default: 42
+      additionalProperties: false
+    ExamConfigWindowDto:
+      type: object
+      properties:
+        applicationOpenAt:
+          type: string
+          format: "date-time"
+        applicationCloseAt:
+          type: string
+          format: "date-time"
+        correctionCloseAt:
+          type: string
+          format: "date-time"
+        allocationFreezeAt:
+          type: string
+          format: "date-time"
+        admitCardReleaseAt:
+          type: string
+          format: "date-time"
+        objectionOpenAt:
+          type: string
+          format: "date-time"
+        objectionCloseAt:
+          type: string
+          format: "date-time"
+        resultPublishAt:
+          type: string
+          format: "date-time"
+      required:
+        - applicationOpenAt
+        - applicationCloseAt
+        - correctionCloseAt
+        - allocationFreezeAt
+        - admitCardReleaseAt
+        - objectionOpenAt
+        - objectionCloseAt
+        - resultPublishAt
+      additionalProperties: false
+paths:
+  "/api/public/clock":
+    get:
+      summary: Read authoritative Virtual/System clock snapshot
+      responses:
+        200:
+          description: "Current clock state (epochMs, nowIso, frozen)"
+  "/api/public/auth/otp/request":
+    post:
+      summary: Request candidate OTP login challenge
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/RequestOtpDto"
+            example:
+              identifier: "9000000001"
+              channel: MOBILE
+      responses:
+        200:
+          description: Challenge dispatched (dev inbox populated when OTP_DEV_ECHO=true)
+  "/api/public/auth/otp/verify":
+    post:
+      summary: Verify candidate OTP and mint Ed25519 JWT + refresh token
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/VerifyOtpDto"
+            example:
+              identifier: "9000000001"
+              otp: "123456"
+      responses:
+        200:
+          description: Issued tokens
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/AuthTokenResponseDto"
+  "/api/public/auth/staff/login":
+    post:
+      summary: Authenticate staff or hub operator via Argon2id credentials
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/StaffLoginDto"
+      responses:
+        200:
+          description: Issued tokens
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/AuthTokenResponseDto"
+  "/api/public/auth/refresh":
+    post:
+      summary: Rotate refresh token (reuse revokes entire family)
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/RefreshTokenDto"
+      responses:
+        200:
+          description: Fresh token pair
+        401:
+          description: Reuse or expired token
+  "/api/candidate/applications":
+    post:
+      summary: Create or fetch draft candidate application
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/CreateApplicationDto"
+      responses:
+        201:
+          description: Draft application created
+        400:
+          description: Validation error
+          content:
+            "application/problem+json":
+              schema:
+                "$ref": "#/components/schemas/ProblemDetails"
+  "/api/candidate/applications/{id}/submit":
+    post:
+      summary: "Submit candidate application (mints check-digit Roll No)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        200:
+          description: Application submitted
+  "/api/candidate/payments/fee":
+    post:
+      summary: "Initiate ₹500 exam fee payment (idempotent; single active non-terminal attempt per applicant)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "Idempotency-Key"
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/CreateFeePaymentDto"
+      responses:
+        201:
+          description: Attempt created/settled
+        202:
+          description: Pending gateway reconciliation after timeout
+  "/api/candidate/admitcards/me":
+    get:
+      summary: "Fetch candidate admit card status, queue ETA, and pre-rendered artifact info"
+      security:
+        - bearerAuth: []
+      responses:
+        200:
+          description: Admit card status
+  "/api/hub/scanning/batches":
+    post:
+      summary: Register hub OMR sheet manifest for resumable HEAD/PATCH upload
+      security:
+        - hubAuth: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/CreateBatchManifestDto"
+      responses:
+        201:
+          description: Batch registered (or deduplicated)
+  "/api/public/results/lookup":
+    post:
+      summary: "Public embargo-gated result lookup by Roll No + DOB (constant-time parity for 404)"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/PublicResultLookupDto"
+            example:
+              rollNo: SSRB26000017
+              dob: "1998-06-15"
+      responses:
+        200:
+          description: Published candidate result or embargo countdown
+        404:
+          description: No matching record
+  "/api/public/verify/{token}":
+    get:
+      summary: Verify admit card or selection Ed25519 QR token against live invalidation status
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: "Verification verdict (valid: true/false)"
+  "/api/dept/deliveries":
+    get:
+      summary: "Department catch-up list and monotonic sequence history"
+      security:
+        - deptAuth: []
+      responses:
+        200:
+          description: Ordered selection/revision deliveries for department
+  "/api/staff/allocation/run":
+    post:
+      summary: Execute deterministic seat allocation across districts and accessibility tiers
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/TriggerAllocationDto"
+      responses:
+        200:
+          description: Allocation run summary and output_fingerprint
+  "/api/staff/control/clock/advance":
+    post:
+      summary: "Advance shared VirtualClock by deltaMs (non-production only)"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/ClockAdvanceDto"
+      responses:
+        200:
+          description: Updated clock snapshot

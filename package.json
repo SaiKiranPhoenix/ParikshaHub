@@ -19,7 +19,8 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "board:progress": "node tools/board_progress/index.mjs",
-    "create:service": "node tools/create-service/index.mjs"
+    "create:service": "node tools/create-service/index.mjs",
+    "openapi:generate": "node tools/generate-openapi.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "^19.8.0",

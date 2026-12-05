@@ -310,7 +310,7 @@ export class ParikshaApiClient {
   advanceClock(seconds: number): Promise<ClockSnapshot> {
     return this.request('/api/staff/control/clock/advance', {
       method: 'POST',
-      body: JSON.stringify({ deltaSeconds: seconds })
+      body: JSON.stringify({ deltaMs: Math.round(seconds * 1000) })
     });
   }
 }

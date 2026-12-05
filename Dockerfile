@@ -14,6 +14,7 @@ WORKDIR /app
 FROM base AS deps
 COPY pnpm-workspace.yaml package.json tsconfig.base.json tsconfig.json ./
 COPY pnpm-lock.yaml* ./
+COPY apps/parikshahub_ui/package.json apps/parikshahub_ui/package.json
 COPY packages/@parikshahub/ packages/@parikshahub/
 COPY services/ services/
 COPY simulators/ simulators/
