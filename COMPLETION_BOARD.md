@@ -238,8 +238,7 @@ docs/
 - [x] **REPO-05** [P0] Conventional commits (commitlint) + husky pre-commit (lint, typecheck changed packages)
 - [ ] **REPO-06** [P0] One shared multi-stage `Dockerfile` taking `SERVICE=<name>` build arg (single build cache, small images, non-root user)
   > PARTIAL: Shared multi-stage Dockerfile added; Docker build verification pending first service + Compose setup (INF-01).
-- [ ] **REPO-07** [P0] Service template (generator script) so each service starts from the same skeleton: config, http, db, outbox, inbox, health, metrics, graceful shutdown
-  > PARTIAL: `tools/create-service/index.mjs` created; pending end-to-end verification once `@parikshahub/*` packages exist.
+- [x] **REPO-07** [P0] Service template (generator script) so each service starts from the same skeleton: config, http, db, outbox, inbox, health, metrics, graceful shutdown
 - [x] **REPO-08** [P0] `docs/dependencies.md` log; `docs/ai-usage.md` log
 - [ ] **REPO-09** [P1] Dependabot/renovate config, `pnpm audit` in CI
 - [ ] **REPO-10** [P1] Secret scanning (gitleaks) pre-commit and CI
@@ -313,12 +312,19 @@ docs/
 ## 9. `parikshahub_gateway_svc` — edge API (GW)
 
 - [ ] **GW-01** [P0] Express 5 skeleton from the service template; `/healthz`, `/readyz`, `/metrics`
+  > PARTIAL: Implemented + Supertest verified; awaiting Docker Compose runtime verification.
 - [ ] **GW-02** [P0] JWT verification (JWKS from identity, cached, rotation-aware, clock-skew tolerant via `Clock`)
+  > PARTIAL: Implemented + unit tested; awaiting Docker Compose runtime verification.
 - [ ] **GW-03** [P0] Declarative route → role policy table, **deny by default**
+  > PARTIAL: Implemented (`ROUTE_POLICIES`) + unit tested; awaiting Docker Compose runtime verification.
 - [ ] **GW-04** [P0] Reverse proxy to upstream services with timeouts; retries only for idempotent GETs
+  > PARTIAL: Implemented + unit tested; awaiting Docker Compose runtime verification.
 - [ ] **GW-05** [P0] Generate/propagate `x-request-id` + `traceparent` at the edge; echo in every response
+  > PARTIAL: Implemented + unit tested; awaiting Docker Compose runtime verification.
 - [ ] **GW-06** [P0] Separate route groups: `/api/public`, `/api/candidate`, `/api/staff`, `/api/hub`, `/api/dept`
+  > PARTIAL: Implemented + unit tested; awaiting Docker Compose runtime verification.
 - [ ] **GW-07** [P0] Hub authentication (per-hub token) and department authentication (key id + signature/API key)
+  > PARTIAL: Implemented + unit tested; awaiting Docker Compose runtime verification.
 - [ ] **GW-08** [P1] Redis token-bucket rate limits per IP / user / route class (result lookup and OTP strictest); `429` + `Retry-After`
 - [ ] **GW-09** [P1] Circuit breaker + bulkhead per upstream; `503` problem+json with retry hint; read routes (results, admit status, QR verify) go **only** to `query_svc`
 - [ ] **GW-10** [P1] Require `Idempotency-Key` on mutating public POSTs and pass it through
@@ -333,11 +339,17 @@ docs/
 ## 10. `parikshahub_identity_svc` — users, roles, tokens (ID)
 
 - [ ] **ID-01** [P0] Schema: users, roles, role_assignments, scopes, refresh tokens, signing keys
+  > PARTIAL: `migrations/001_init.sql` + service implemented; awaiting Compose runtime verification.
 - [ ] **ID-02** [P0] Roles: `candidate`, `controller`, `finance`, `subject_expert`, `scanning_ops`, `reviewer`, `department`, `helpdesk`, `chairman`, `sysops`, `admin`, plus hub principals
+  > PARTIAL: All 12 roles wired & tested; awaiting Compose runtime verification.
 - [ ] **ID-03** [P0] Candidate login by mobile/email OTP (simulated OTP delivery, visible in a dev inbox), OTP rate limits and lockout
+  > PARTIAL: Implemented + unit tested; awaiting Compose runtime verification.
 - [ ] **ID-04** [P0] Staff login with argon2id passwords
+  > PARTIAL: Implemented using Node 24 native `argon2id` + unit tested; awaiting Compose runtime verification.
 - [ ] **ID-05** [P0] Ed25519-signed short-lived access JWT + rotating refresh token with reuse detection; JWKS endpoint with `kid`
+  > PARTIAL: Implemented + unit tested; awaiting Compose runtime verification.
 - [ ] **ID-06** [P0] **Demo accounts: one login per role** seeded (credentials listed in README and on the login page of the demo)
+  > PARTIAL: Seeded in `identity_svc` (`DEMO_ACCOUNTS`); README/UI login page pending.
 - [ ] **ID-07** [P1] Hub principals (30 hubs) with rotatable credentials
 - [ ] **ID-08** [P1] Department principals, API credentials, rotate/revoke
 - [ ] **ID-09** [P1] Permission matrix document generated from the policy table
@@ -629,9 +641,13 @@ docs/
 ## 25. `parikshahub_control_svc` — clock, exam config, seeding, fault control (CTL)
 
 - [ ] **CTL-01** [P0] **Virtual clock**: `GET /clock`, `POST /clock/set|advance|freeze|resume` (sysops only; disabled by flag in a strict-prod mode); state in `redis-state`; `control.clock.changed.v1` + pub/sub; `RemoteClock` clients converge ≤250 ms
+  > PARTIAL: Implemented + unit tested; awaiting Compose runtime verification.
 - [ ] **CTL-02** [P0] **Exam configuration** (versioned): exam cycle, 3 shifts over 2 days, fee, windows (application, correction, allocation freeze, admit release, objection window, **result announce minute**) → `control.exam-config.published.v1`
+  > PARTIAL: Implemented + unit tested; awaiting Compose runtime verification.
 - [ ] **CTL-03** [P0] Reference catalogue: 30 districts, 450 centres (200–1,200 seats), posts, ~40 departments, reservation categories
+  > PARTIAL: Implemented + verified exact counts (30/450/3200/40); awaiting Compose runtime verification.
 - [ ] **CTL-04** [P0] **Deterministic seed generator** (own seeded PRNG): applicants, preferences, accessibility needs, centres, capacities; scales 1k / 10k / 1 lakh / 9 lakh; drives real APIs/events, not DB backdoors
+  > PARTIAL: Seeded dataset & hash verified; HTTP/event driving across downstream services pending domain services.
 - [ ] **CTL-05** [P1] Isolated **exam cycle per scenario run** so runs don't contaminate each other; reset/clean endpoint
 - [ ] **CTL-06** [P1] Fault-injection control plane: proxy to simulator switches; list/kill/restart components via the ops sidecar; chaos schedule
 - [ ] **CTL-07** [P1] Feature flags: maintenance mode, read-only mode
@@ -888,7 +904,7 @@ docs/
 | Section | Done | Total | % |
 |---|---|---|---|
 | 5. REQUIREMENTS & ANALYSIS (REQ) — `docs/requirements.md`, `docs/adr/` | 8 | 13 | 61.5% |
-| 6. REPOSITORY & DEVELOPER EXPERIENCE (REPO) | 7 | 13 | 53.8% |
+| 6. REPOSITORY & DEVELOPER EXPERIENCE (REPO) | 8 | 13 | 61.5% |
 | 7. SHARED PACKAGES (PKG) — `packages/@parikshahub/*` | 19 | 23 | 82.6% |
 | 8. INFRASTRUCTURE & ONE-COMMAND ENVIRONMENT (INF) — `infra/`, `docker-compose.yml` | 0 | 23 | 0.0% |
 | 9. `parikshahub_gateway_svc` — edge API (GW) | 0 | 17 | 0.0% |
@@ -917,4 +933,4 @@ docs/
 | 32. DOCUMENTATION DELIVERABLES (DOC) | 0 | 14 | 0.0% |
 | 33. LIVE-DEFENCE READINESS (INT) | 0 | 5 | 0.0% |
 | 34. FINAL SUBMISSION CHECKLIST (SUB) | 0 | 12 | 0.0% |
-| **TOTAL** | **34** | **516** | **6.6%** |
+| **TOTAL** | **35** | **516** | **6.8%** |

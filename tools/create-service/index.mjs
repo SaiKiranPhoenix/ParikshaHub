@@ -42,6 +42,7 @@ const pkgJson = {
     '@parikshahub/db': 'workspace:*',
     '@parikshahub/events': 'workspace:*',
     '@parikshahub/http': 'workspace:*',
+    '@parikshahub/ids': 'workspace:*',
     '@parikshahub/inbox': 'workspace:*',
     '@parikshahub/outbox': 'workspace:*',
     '@parikshahub/telemetry': 'workspace:*',
@@ -49,6 +50,7 @@ const pkgJson = {
     zod: '^3.24.2'
   },
   devDependencies: {
+    '@parikshahub/testkit': 'workspace:*',
     '@types/express': '^5.0.1',
     supertest: '^7.1.0',
     '@types/supertest': '^6.0.3',
@@ -131,8 +133,17 @@ async function main() {
   const config = getConfig();
   const logger = createLogger({ service: config.SERVICE_NAME });
   const clock = config.CONTROL_SVC_URL
-    ? new RemoteClock({ controlUrl: config.CONTROL_SVC_URL, logger })
+    ? new RemoteClock({
+        controlUrl: config.CONTROL_SVC_URL,
+        onError: (err) => {
+          logger.warn({ err }, 'RemoteClock sync failed');
+        }
+      })
     : new SystemClock();
+
+  if (clock instanceof RemoteClock) {
+    await clock.start();
+  }
 
   const db = createServiceDb(config);
 
@@ -152,6 +163,9 @@ async function main() {
 
   const shutdown = async (signal: string) => {
     logger.info({ signal }, 'shutting down gracefully');
+    if (clock instanceof RemoteClock) {
+      clock.stop();
+    }
     server.close(async () => {
       await db.close();
       process.exit(0);

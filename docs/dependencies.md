@@ -38,4 +38,5 @@
 | `@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner` | `@parikshahub/storage`, `registration`, `admitcard`, `scanning`, `results` | Standard S3 SDK speaking solely S3 APIs so local MinIO swaps cleanly to cloud object storage | MinIO proprietary SDK (vendor lock-in) |
 | `express` (v5) + `helmet` | `@parikshahub/http`, all HTTP services | Brief names Express; v5 natively propagates async route errors; Helmet hardens security headers | Fastify (avoided unprompted framework deviation from brief) |
 | `pino` + `prom-client` | `@parikshahub/telemetry`, all services | High-throughput structured JSON logging with path-based PII redaction + Prometheus metrics scraping | Winston (slower JSON serialization; weaker redaction) |
+| `ioredis` | `control`, `gateway`, `query`, `notification`, `admitcard` | Mature Node Redis client with pipelining, pub/sub, and Lua script execution for distributed token buckets & release pointers | `node-redis` (heavier TS type wrappers for Lua commands) |
 | `supertest` | Unit/integration test devDep | In-process Express HTTP assertion without binding ephemeral sockets | Live-port polling in unit tests (slower, port collisions) |
