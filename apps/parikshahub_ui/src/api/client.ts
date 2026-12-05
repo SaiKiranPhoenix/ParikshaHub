@@ -310,4 +310,35 @@ export class ParikshaApiClient {
       body: JSON.stringify({ deltaMs: Math.round(seconds * 1000) })
     });
   }
+
+  freezeClock(): Promise<ClockSnapshot> {
+    return this.request('/api/staff/control/clock/freeze', { method: 'POST' });
+  }
+
+  resumeClock(): Promise<ClockSnapshot> {
+    return this.request('/api/staff/control/clock/resume', { method: 'POST' });
+  }
+
+  triggerAllocation(examCycleId: string, dryRun = true): Promise<Record<string, unknown>> {
+    return this.request('/api/staff/allocation/runs', {
+      method: 'POST',
+      body: JSON.stringify({ examCycleId, dryRun })
+    });
+  }
+
+  reconcilePayments(): Promise<{ reconciledCount: number }> {
+    return this.request('/api/staff/finance/internal/reconcile', { method: 'POST' });
+  }
+
+  getAuditVerify(): Promise<{ ok: boolean; total: number; brokenAtSeq: number | null; merkleRoot: string }> {
+    return this.request('/api/staff/audit/audit/verify');
+  }
+
+  getNotificationStats(): Promise<{ totalRequests: number; covered: number; byChannelState: Record<string, number> }> {
+    return this.request('/api/staff/notifications/campaigns/stats');
+  }
+
+  getDepartmentFeed(afterSeq = 0): Promise<{ items: Array<{ seq: number; revision: number; type: string; deliveryId: string }> }> {
+    return this.request(`/api/dept/feed?after=${String(afterSeq)}&limit=50`);
+  }
 }
