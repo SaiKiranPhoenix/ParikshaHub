@@ -25,6 +25,9 @@
     { "path": "packages/@parikshahub/testkit" },
     { "path": "services/parikshahub_control_svc" },
     { "path": "services/parikshahub_identity_svc" },
-    { "path": "services/parikshahub_gateway_svc" }
+    { "path": "services/parikshahub_gateway_svc" },
+    { "path": "services/parikshahub_registration_svc" },
+    { "path": "services/parikshahub_payments_svc" },
+    { "path": "simulators/parikshahub_sim_payment_svc" }
   ]
 }

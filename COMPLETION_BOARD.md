@@ -363,12 +363,19 @@ docs/
 ## 11. `parikshahub_registration_svc` — applicants and applications (REG)
 
 - [ ] **REG-01** [P0] Schema: applicants, applications, ranked post choices, 3 ranked district preferences (distinct), accessibility needs, waiver claims, photo versions, documents
+  > PARTIAL: `migrations/001_init.sql` + service implemented; awaiting Compose runtime verification.
 - [ ] **REG-02** [P0] Application state machine: `DRAFT → SUBMITTED → FEE_PENDING → COMPLETE → …` with legal transitions only
+  > PARTIAL: Implemented & unit tested; awaiting Compose runtime verification.
 - [ ] **REG-03** [P0] Application window enforced with `Clock` (open/close times from exam config)
+  > PARTIAL: Implemented & unit tested with VirtualClock; awaiting Compose runtime verification.
 - [ ] **REG-04** [P0] Roll number generator: unique, deterministic from seed in tests, with check digit
+  > PARTIAL: Implemented & unit tested; awaiting Compose runtime verification.
 - [ ] **REG-05** [P0] Submit is idempotent (unique candidate × exam cycle); `submittedSeq` from a Postgres sequence, `submittedAt` from `Clock`
+  > PARTIAL: Implemented & unit tested; awaiting Compose runtime verification.
 - [ ] **REG-06** [P0] Photo upload via presigned PUT; validation (type, size, dimensions); content-hash; versioned `photoVersion`; emit `registration.application.photo-updated.v1`
+  > PARTIAL: Implemented & unit tested; awaiting Compose runtime verification.
 - [ ] **REG-07** [P0] Emit `registration.application.submitted.v1` (carries prefs, needs, seq) via outbox
+  > PARTIAL: Implemented & unit tested; awaiting Compose runtime verification.
 - [ ] **REG-08** [P1] Fee-waiver claim with document upload + staff review → `registration.waiver.decided.v1`
 - [ ] **REG-09** [P1] Accessibility need declaration (ground floor / scribe) with evidence and controller approval
 - [ ] **REG-10** [P1] Edit rules: preferences editable until the correction window closes; locked after allocation
@@ -381,15 +388,25 @@ docs/
 ## 12. `parikshahub_payments_svc` — fees, objection fees, refunds, ledger (PAY)
 
 - [ ] **PAY-01** [P0] Schema: `payment_attempts`, `gateway_events` (raw, unique on gateway event id + payload hash), `ledger_entries` (append-only, double-entry, unique idempotency key), `refunds`, `payables`
+  > PARTIAL: `migrations/001_init.sql` created with partial unique indexes; awaiting Compose runtime verification.
 - [ ] **PAY-02** [P0] Fee payable ₹500 (50000 paise); waived applicants take a ₹0 path with no gateway call
+  > PARTIAL: Implemented & unit tested; awaiting Compose runtime verification.
 - [ ] **PAY-03** [P0] `POST /payments/fee`: create-or-return the active attempt; **partial unique index** allows only one non-terminal attempt per (applicant, purpose)
+  > PARTIAL: Implemented & unit tested; awaiting Compose runtime verification.
 - [ ] **PAY-04** [P0] Gateway adapter interface (create order, status query, refund, verify callback signature) + simulator implementation; timeouts everywhere
+  > PARTIAL: Implemented (`HttpPaymentGatewayAdapter` + `PaymentSimulator`); awaiting Compose runtime verification.
 - [ ] **PAY-05** [P0] Callback endpoint: verify signature, **store raw event first**, dedupe, return 200 fast, process through a queue
+  > PARTIAL: Signature check, raw store, and dedupe implemented; async queue worker wiring pending Compose.
 - [ ] **PAY-06** [P0] Monotonic state machine `CREATED → PENDING → SUCCESS | FAILED | EXPIRED`; `SUCCESS` terminal; conflicting evidence recorded; status query wins on conflict
+  > PARTIAL: Implemented & unit tested; awaiting Compose runtime verification.
 - [ ] **PAY-07** [P0] Emit `payment.fee.settled.v1` **exactly once** (guarded by the unique transition, same transaction as the outbox row)
+  > PARTIAL: Implemented & unit tested; awaiting Compose runtime verification.
 - [ ] **PAY-08** [P0] Reconciler worker: re-queries PENDING/UNKNOWN attempts past a threshold with backoff
+  > PARTIAL: `reconcileStaleAttempts` implemented; awaiting Compose runtime verification.
 - [ ] **PAY-09** [P0] Ledger: balanced entries, paise integers, SQL check that debits = credits
+  > PARTIAL: Balanced paise double-entry postings implemented & tested; awaiting Compose runtime verification.
 - [ ] **PAY-10** [P0] Block a new attempt while the previous one is unresolved (D-01)
+  > PARTIAL: Implemented & unit tested; awaiting Compose runtime verification.
 - [ ] **PAY-11** [P1] Duplicate-capture detection (second SUCCESS, different gateway txn) → ledger refund + alert
 - [ ] **PAY-12** [P1] Objection fees: `POST /payments/objection-fee` with line items {questionNo, claimedAnswer}; ₹100 × n; each line gets an `objectionFeeLineId`
 - [ ] **PAY-13** [P1] On settle emit `payment.objection-fee.settled.v1` with the line items
@@ -402,6 +419,7 @@ docs/
 - [ ] **PAY-20** [P2] Fee-waiver ledger memo; payment receipts PDF
 - [ ] **PAY-21** [P1] `/internal/invariants`: fee charged ≤ 1 per applicant; refunds ≤ 1 per line; ledger balanced
 - [ ] **PAY-22** [P0] Tests (SC-01): timeout, success callback twice, one an hour late (virtual clock), callback vs status disagreement, concurrent create attempts, crash between callback store and processing
+  > PARTIAL: In-process `SC-01` Supertest suite passes against `PaymentSimulator`; awaiting live Compose scenario runner verification.
 - [ ] **PAY-23** [P1] Property-based test: random permutations/duplications/delays of {callback-success, callback-fail, status-query, timeout, user-retry} never produce more than one settlement or one refund (INV-1)
 
 ## 13. `parikshahub_allocation_svc` — centres, seats, allocation (ALC)
@@ -664,8 +682,11 @@ docs/
 
 ### 26a. `parikshahub_sim_payment_svc`
 - [ ] **SIM-PAY-01** [P0] Create order, hosted "pay" page stub, status query, refund API with idempotency reference, settlement report
+  > PARTIAL: Order, status, refund, callback payload APIs implemented; awaiting Compose verification.
 - [ ] **SIM-PAY-02** [P0] Callback sender with switches: delay, **duplicate**, **late by N minutes**, out of order, bad signature
+  > PARTIAL: Switches implemented & tested; awaiting Compose verification.
 - [ ] **SIM-PAY-03** [P0] Switches: timeout next N calls, failure rate, latency, **status query disagrees with callback**, refund timeout
+  > PARTIAL: Timeout, status disagreement, and refund timeout switches implemented & tested.
 - [ ] **SIM-PAY-04** [P1] Request log API for assertions (count charges per merchant order id)
 - [ ] **SIM-PAY-05** [P1] Tests for each switch
 
