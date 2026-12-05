@@ -10,6 +10,8 @@
     { "path": "packages/@parikshahub/clock" },
     { "path": "packages/@parikshahub/money" },
     { "path": "packages/@parikshahub/marks" },
-    { "path": "packages/@parikshahub/crypto" }
+    { "path": "packages/@parikshahub/crypto" },
+    { "path": "packages/@parikshahub/contracts" },
+    { "path": "packages/@parikshahub/events" }
   ]
 }
