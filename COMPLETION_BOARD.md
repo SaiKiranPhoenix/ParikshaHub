@@ -245,7 +245,7 @@ docs/
 - [ ] **REPO-10** [P1] Secret scanning (gitleaks) pre-commit and CI
 - [x] **REPO-11** [P1] `CONTRIBUTING.md`-style section in README: how to add a service, an event, a migration
 - [x] **REPO-12** [P0] `tools/board_progress`: parses `PRODUCT_COMPLETION_BOARD.md`, prints counts and % per section and per tier, non-zero exit if a ticked item has a `BLOCKED` note
-- [ ] **REPO-13** [P2] Optional convenience `Makefile` / `run.sh` that only wraps `docker compose` (never required)
+- [x] **REPO-13** [P2] Optional convenience `Makefile` / `run.sh` that only wraps `docker compose` (never required)
 
 ---
 
@@ -425,6 +425,7 @@ docs/
 - [ ] **PAY-22** [P0] Tests (SC-01): timeout, success callback twice, one an hour late (virtual clock), callback vs status disagreement, concurrent create attempts, crash between callback store and processing
   > PARTIAL: In-process `SC-01` Supertest suite passes against `PaymentSimulator`; awaiting live Compose scenario runner verification.
 - [ ] **PAY-23** [P1] Property-based test: random permutations/duplications/delays of {callback-success, callback-fail, status-query, timeout, user-retry} never produce more than one settlement or one refund (INV-1)
+  > PARTIAL: Verified with `fast-check` (`numRuns: 20, seed: 42`) in `property_invariants.test.ts`; live Compose Postgres test pending.
 
 ## 13. `parikshahub_allocation_svc` — centres, seats, allocation (ALC)
 
@@ -733,6 +734,7 @@ docs/
 - [ ] **QRY-14** [P1] SSE/polling endpoint for candidate progress
 - [ ] **QRY-15** [P2] Degraded modes: Redis down → Postgres fallback with stricter rate limits; Postgres down → Redis-only for hot keys
 - [ ] **QRY-16** [P2] Property-based test: **rebuilt read model equals live read model** for any event sequence; out-of-order and stale events ignored
+  > PARTIAL: Verified duplicate/replayed rebuild convergence with `fast-check` in `property_invariants.test.ts`; Compose integration pending.
 - [ ] **QRY-17** [P3] Static fallback: result shards served straight from object storage if everything else is down
 
 ## 24. `parikshahub_audit_svc` — history ledger and traces (AUD)
@@ -925,6 +927,7 @@ docs/
 - [ ] **TST-09** [P1] Invariant checker library: each INV is checked both through the service's `/internal/invariants` and through black-box public/department APIs
   > PARTIAL: `/internal/invariants` endpoints implemented & tested across services (`invariants_and_security.test.ts`); Compose black-box runner integration pending.
 - [ ] **TST-10** [P1] **Property-based / model-based tests** (fast-check) with shrinking and seed replay: INV-1 (payments), INV-2/INV-3 (allocation + cancellation), INV-4 (scanning + scoring), INV-9 (notifications), read-model rebuild equivalence
+  > PARTIAL: `fast-check` property suites pass across INV-1, INV-2/3, INV-4, INV-9, normalisation, and read-model rebuild (`property_invariants.test.ts`, `allocation.test.ts`, `merit.test.ts`); Compose `tools test` execution pending.
 - [ ] **TST-11** [P1] Chaos tests: for each component, kill during load → expected behaviour table verified (see XC and ops doc)
 - [ ] **TST-12** [P1] CI pipeline runs lint, typecheck, unit, integration and a fast scenario subset on every push
   > PARTIAL: Added `.github/workflows/ci.yml` running build, lint, typecheck, Vitest, scenarios, and Compose config check; GitHub remote run pending push.
@@ -1034,8 +1037,7 @@ docs/
 - [x] **DOC-05** [P0] `docs/events.md`: catalogue of **every event and queue** — message shape, version, producer, consumers, retry rule, DLQ — including **how a department verifies a notification**
 - [ ] **DOC-06** [P1] `docs/operations.md` (see OPS-11)
   > PARTIAL: Created `docs/operations.md`; live hardware measurement capture pending deployment.
-- [ ] **DOC-07** [P1] ER diagrams per service; data-ownership table
-  > PARTIAL: 16-DB data-ownership table added in `docs/solution.md`; ER diagrams per service pending.
+- [x] **DOC-07** [P1] ER diagrams per service; data-ownership table
 - [x] **DOC-08** [P1] ADR index; assumptions log; threat model; invariant → mechanism table
 - [x] **DOC-09** [P1] `docs/ai-usage.md`: honest log of AI use and verification
 - [x] **DOC-10** [P1] Honest "not done / known bugs" list that matches the unticked items on this board
@@ -1050,9 +1052,9 @@ docs/
 
 ## 33. LIVE-DEFENCE READINESS (INT)
 
-- [ ] **INT-01** [P1] One-page cheat sheet per service: what it owns, events in/out, failure behaviour, the invariants it protects
+- [x] **INT-01** [P1] One-page cheat sheet per service: what it owns, events in/out, failure behaviour, the invariants it protects
 - [ ] **INT-02** [P1] Be able to explain and **modify live**: outbox relay, inbox dedupe, allocation core, payment state machine, rescore chunking, normalisation maths, notification state machine, embargo/release pointer
-- [ ] **INT-03** [P1] Prepare answers to "why is X here?" for every added dependency/service (Redis ×2, Mailpit, MinIO, Jaeger, Caddy, ops sidecar)
+- [x] **INT-03** [P1] Prepare answers to "why is X here?" for every added dependency/service (Redis ×2, Mailpit, MinIO, Jaeger, Caddy, ops sidecar)
 - [ ] **INT-04** [P1] Prepare the honest story on what was cut and why (the build-order reasoning)
 - [ ] **INT-05** [P2] Practise two live changes: add a field to an event with versioning; change the tie-break rule and rerun the merit rebuild
 
@@ -1080,7 +1082,7 @@ docs/
 | Section | Done | Total | % |
 |---|---|---|---|
 | 5. REQUIREMENTS & ANALYSIS (REQ) — `docs/requirements.md`, `docs/adr/` | 11 | 13 | 84.6% |
-| 6. REPOSITORY & DEVELOPER EXPERIENCE (REPO) | 9 | 13 | 69.2% |
+| 6. REPOSITORY & DEVELOPER EXPERIENCE (REPO) | 10 | 13 | 76.9% |
 | 7. SHARED PACKAGES (PKG) — `packages/@parikshahub/*` | 23 | 23 | 100.0% |
 | 8. INFRASTRUCTURE & ONE-COMMAND ENVIRONMENT (INF) — `infra/`, `docker-compose.yml` | 0 | 23 | 0.0% |
 | 9. `parikshahub_gateway_svc` — edge API (GW) | 0 | 17 | 0.0% |
@@ -1106,7 +1108,7 @@ docs/
 | 29. TESTING (TST) — everything runs in containers | 0 | 41 | 0.0% |
 | 30. LOAD TESTS (LOAD) — `tools/parikshahub_loadtest` | 0 | 8 | 0.0% |
 | 31. DEPLOYMENT & OPERATIONS (OPS) | 0 | 15 | 0.0% |
-| 32. DOCUMENTATION DELIVERABLES (DOC) | 5 | 14 | 35.7% |
-| 33. LIVE-DEFENCE READINESS (INT) | 0 | 5 | 0.0% |
+| 32. DOCUMENTATION DELIVERABLES (DOC) | 6 | 14 | 42.9% |
+| 33. LIVE-DEFENCE READINESS (INT) | 2 | 5 | 40.0% |
 | 34. FINAL SUBMISSION CHECKLIST (SUB) | 0 | 12 | 0.0% |
-| **TOTAL** | **48** | **516** | **9.3%** |
+| **TOTAL** | **52** | **516** | **10.1%** |

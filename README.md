@@ -113,6 +113,8 @@ Available on `/login` with one-click Fill buttons (local dev accounts seeded by 
 | [docs/events.md](./docs/events.md) | Complete 42-event catalogue, RabbitMQ queues/retries/DLQs, and Ed25519 department verification |
 | [docs/operations.md](./docs/operations.md) | Deployed topology, queue drain math, bottlenecks ("what breaks first"), release plans, runbooks |
 | [docs/security.md](./docs/security.md) | PII inventory (`REQ-10`), assumptions log (`REQ-11`), STRIDE threat model (`REQ-12`) |
+| [docs/er-diagrams.md](./docs/er-diagrams.md) | Domain ER diagrams across services (`DOC-07`) |
+| [docs/defence-cheat-sheet.md](./docs/defence-cheat-sheet.md) | Live-defence per-service summary & dependency rationale (`INT-01`, `INT-03`) |
 | [docs/dependencies.md](./docs/dependencies.md) | Approved dependencies, infrastructure choices, and rejected alternatives |
 | [docs/ai-usage.md](./docs/ai-usage.md) | Module-by-module AI generation and human verification log |
 
