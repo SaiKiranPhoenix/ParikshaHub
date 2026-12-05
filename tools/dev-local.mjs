@@ -5,9 +5,10 @@
  * parikshahub_gateway_svc on http://127.0.0.1:3000 (paired with Vite UI on :5173).
  */
 import http from 'node:http';
-import { VirtualClock } from '@parikshahub/clock';
-import { constantTimeEqual, hmacSha256Hex, sha256Hex } from '@parikshahub/crypto';
-import { createLogger } from '@parikshahub/telemetry';
+import { VirtualClock } from '../packages/@parikshahub/clock/dist/index.js';
+import { constantTimeEqual, hmacSha256Hex } from '../packages/@parikshahub/crypto/dist/index.js';
+import { buildEventEnvelope } from '../packages/@parikshahub/events/dist/index.js';
+import { createLogger } from '../packages/@parikshahub/telemetry/dist/index.js';
 
 import { ControlService } from '../services/parikshahub_control_svc/dist/service.js';
 import { buildApp as buildControlApp } from '../services/parikshahub_control_svc/dist/app.js';
@@ -90,25 +91,36 @@ async function main() {
 
   // Seed a sample published result (Roll: SSRB26000017, DOB: 1998-06-15) for instant lookup testing
   const revId = '01950000-0000-7000-8000-00000000f001';
-  query.prewarmStagedResults(defaultCycleId, revId, 1, [
+  const publishAtIso = clock.nowIso();
+  query.prewarmStagedResults(defaultCycleId, revId, 1, publishAtIso, [
     {
       applicantId: '01950000-0000-7000-8000-00000000a017',
       rollNo: 'SSRB26000017',
-      dobHash: sha256Hex('1998-06-15'),
+      dob: '1998-06-15',
       rawMarks: '124.25',
       normalisedMarks: '132.45',
       rank: 12,
-      selectedPost: 'POST-01',
-      revisionNumber: 1
+      selectedPost: 'POST-01'
     }
   ]);
-  query.setReleasePointer({
-    examCycleId: defaultCycleId,
-    revisionId: revId,
-    revisionNumber: 1,
-    publishAt: clock.nowIso(),
-    publishAtMs: clock.nowMs()
-  });
+  query.applyEvent(
+    buildEventEnvelope({
+      type: 'results.result-set.published.v1',
+      producer: 'parikshahub_results_svc',
+      aggregateId: revId,
+      aggregateVersion: 1,
+      correlationId: 'dev-seed',
+      clock,
+      payload: {
+        revisionId: revId,
+        examCycleId: defaultCycleId,
+        revisionNumber: 1,
+        contentHash: '0123456789abcdef0123456789abcdef',
+        publishAt: publishAtIso,
+        publishedAt: publishAtIso
+      }
+    })
+  );
 
   const upstreams = {
     control: (await listen(buildControlApp({ serviceName: 'control', control, logger, isReady: ready }))).url,
