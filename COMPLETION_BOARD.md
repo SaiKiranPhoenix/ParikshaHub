@@ -544,9 +544,13 @@ docs/
 ## 17. `parikshahub_answerkey_svc` — key sets, objections (KEY)
 
 - [ ] **KEY-01** [P0] Schema: papers (per shift), questions, **key_sets** (version, kind `PROVISIONAL|REVISED|FINAL`, status, content hash), `key_items` (accepted answers[], `ACTIVE|DROPPED`, rationale), `key_changes`, objections
+  > PARTIAL: `migrations/001_init.sql` created; awaiting Compose verification.
 - [ ] **KEY-02** [P0] **A KeySet version covers all three papers atomically** (D-11); published versions immutable; change = new version
+  > PARTIAL: Implemented & tested (`validatePapers` + immutability check); awaiting Compose verification.
 - [ ] **KEY-03** [P0] Rules: multi-correct (any accepted), dropped (everyone +1), validation (accepted ⊆ options, ≥1 unless dropped)
+  > PARTIAL: Implemented & unit tested; awaiting Compose verification.
 - [ ] **KEY-04** [P0] Publish `answerkey.version.published.v1` carrying the full key content + diff manifest versus the previous version
+  > PARTIAL: Implemented & tested; awaiting Compose verification.
 - [ ] **KEY-05** [P1] Workflow: expert drafts → second expert approves (four-eyes) → scheduled publish via `Clock`
 - [ ] **KEY-06** [P1] Objection window opens/closes by `Clock`; `answerkey.version.finalised.v1` declares the final KeySet
 - [ ] **KEY-07** [P1] Create objections from `payment.objection-fee.settled.v1` (idempotent per line id); late-paid objections auto-rejected with refund trigger
@@ -555,19 +559,28 @@ docs/
 - [ ] **KEY-10** [P1] Candidate APIs: view own objections and status, view published keys
 - [ ] **KEY-11** [P1] Test (SC-09): 12,000 paid objections, upheld ones refunded exactly once, rejected ones not at all
 - [ ] **KEY-12** [P0] Test (SC-10, key side): revision changes 3 answers and drops 1; diff manifest exact
+  > PARTIAL: Passes in `answerkey.test.ts`; awaiting scenario runner (`TST-04`).
 - [ ] **KEY-13** [P2] Governance for post-final key corrections (chairman approval)
 - [ ] **KEY-14** [P1] `/internal/invariants`: published KeySets immutable (hash recomputation equals stored hash)
 
 ## 18. `parikshahub_scoring_svc` — scoring and rescoring (SCR)
 
 - [ ] **SCR-01** [P0] Schema: `sheet_answers` (compact answers + answers_version), `scores` (sheet, keySetVersion, answers_version, raw quarter-marks, correct/wrong/blank counts, dropped credit, input hash), `rescore_runs`, `rescore_chunks`; **UNIQUE(sheet, keySetVersion, answers_version)**
+  > PARTIAL: `migrations/001_init.sql` created with tuple uniqueness; awaiting Compose verification.
 - [ ] **SCR-02** [P0] Pure scoring function in `@parikshahub/marks` (+4/−1/0, dropped = +4, multi-accept) with exhaustive unit tests
+  > PARTIAL: Implemented & tested in `@parikshahub/marks`; awaiting Compose `tools test` run.
 - [ ] **SCR-03** [P0] Score worker consumes `sheet.read` / `review-completed`; idempotent; per-sheet transaction; emits `scoring.sheet.scored.v1`
+  > PARTIAL: `ingestSheetAnswers` + idempotent scoring implemented; RabbitMQ consumer wiring pending Compose.
 - [ ] **SCR-04** [P0] Local replica of KeySets from events (no calls to answerkey svc)
+  > PARTIAL: Local KeySet replica implemented & tested; awaiting Compose verification.
 - [ ] **SCR-05** [P0] Store per-question outcome vector to enable explanations
+  > PARTIAL: Outcome vector & per-question rescore diffs implemented; awaiting Compose verification.
 - [ ] **SCR-06** [P0] Provenance API: every score → sheet image (object key + sha256) + KeySet version + hash + scoring version + answers version (INV-5)
+  > PARTIAL: `GET /scoring/provenance/:applicantId` implemented & tested; awaiting Compose verification.
 - [ ] **SCR-07** [P0] **Rescore orchestrator**: on finalised/published KeySet create `rescore_run` → split into chunks → chunk messages → idempotent chunk worker with checkpoints → completion check (scores at version == sheets) → `scoring.rescore.completed.v1`
+  > PARTIAL: Chunked leased rescore orchestrator & completion check implemented & tested; awaiting Compose verification.
 - [ ] **SCR-08** [P0] Test (SC-10): every affected sheet re-scored; stats recomputed; per-candidate explanation available
+  > PARTIAL: Passes in `scoring.test.ts`; awaiting scenario runner integration (`TST-04`).
 - [ ] **SCR-09** [P1] Chunk **lease + heartbeat**, redelivery safe, resume after crash (SC-11): kill the worker mid-rescore of 3 lakh sheets → finishes, no duplicates, no gaps
 - [ ] **SCR-10** [P1] Per-sheet **diff record** (question, old outcome, new outcome, delta) for sheets whose result changed
 - [ ] **SCR-11** [P1] Withhold logic: absent candidate or unresolved conflict → `scoring.sheet.withheld.v1`, not scored
