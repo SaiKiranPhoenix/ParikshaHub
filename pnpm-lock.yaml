@@ -730,6 +730,122 @@ importers:
         specifier: ^3.1.1
         version: 3.2.7(@types/node@24.19.4)(jiti@2.6.1)(supports-color@7.2.0)(tsx@4.23.15)
 
+  services/parikshahub_scanning_svc:
+    dependencies:
+      '@parikshahub/clock':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/clock
+      '@parikshahub/config':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/config
+      '@parikshahub/contracts':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/contracts
+      '@parikshahub/crypto':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/crypto
+      '@parikshahub/db':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/db
+      '@parikshahub/events':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/events
+      '@parikshahub/http':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/http
+      '@parikshahub/ids':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/ids
+      '@parikshahub/inbox':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/inbox
+      '@parikshahub/marks':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/marks
+      '@parikshahub/outbox':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/outbox
+      '@parikshahub/storage':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/storage
+      '@parikshahub/telemetry':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/telemetry
+      express:
+        specifier: ^5.1.0
+        version: 5.3.0(supports-color@7.2.0)
+      pg:
+        specifier: ^8.14.1
+        version: 8.23.1
+      zod:
+        specifier: ^3.24.2
+        version: 3.25.76
+    devDependencies:
+      '@parikshahub/parikshahub_sim_hub_svc':
+        specifier: workspace:*
+        version: link:../../simulators/parikshahub_sim_hub_svc
+      '@parikshahub/testkit':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/testkit
+      '@types/express':
+        specifier: ^5.0.1
+        version: 5.0.6
+      '@types/pg':
+        specifier: ^8.11.11
+        version: 8.23.1
+      supertest:
+        specifier: ^7.1.0
+        version: 7.3.2(supports-color@7.2.0)
+      vitest:
+        specifier: ^3.1.1
+        version: 3.2.7(@types/node@24.19.4)(jiti@2.6.1)(supports-color@7.2.0)(tsx@4.23.15)
+
+  simulators/parikshahub_sim_hub_svc:
+    dependencies:
+      '@parikshahub/clock':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/clock
+      '@parikshahub/config':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/config
+      '@parikshahub/contracts':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/contracts
+      '@parikshahub/crypto':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/crypto
+      '@parikshahub/http':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/http
+      '@parikshahub/ids':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/ids
+      '@parikshahub/marks':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/marks
+      '@parikshahub/telemetry':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/telemetry
+      '@parikshahub/testkit':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/testkit
+      express:
+        specifier: ^5.1.0
+        version: 5.3.0(supports-color@7.2.0)
+      zod:
+        specifier: ^3.24.2
+        version: 3.25.76
+    devDependencies:
+      '@types/express':
+        specifier: ^5.0.1
+        version: 5.0.6
+      supertest:
+        specifier: ^7.1.0
+        version: 7.3.2(supports-color@7.2.0)
+      vitest:
+        specifier: ^3.1.1
+        version: 3.2.7(@types/node@24.19.4)(jiti@2.6.1)(supports-color@7.2.0)(tsx@4.23.15)
+
   simulators/parikshahub_sim_payment_svc:
     dependencies:
       '@parikshahub/clock':
