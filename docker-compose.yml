@@ -197,11 +197,15 @@ services:
       ALLOCATION_SVC_URL: http://parikshahub-allocation-svc:3000
       ADMITCARD_SVC_URL: http://parikshahub-admitcard-svc:3000
       SCANNING_SVC_URL: http://parikshahub-scanning-svc:3000
+      ATTENDANCE_SVC_URL: http://parikshahub-attendance-svc:3000
       ANSWERKEY_SVC_URL: http://parikshahub-answerkey-svc:3000
       SCORING_SVC_URL: http://parikshahub-scoring-svc:3000
       MERIT_SVC_URL: http://parikshahub-merit-svc:3000
       RESULTS_SVC_URL: http://parikshahub-results-svc:3000
+      NOTIFICATION_SVC_URL: http://parikshahub-notification-svc:3000
+      DEPARTMENT_SVC_URL: http://parikshahub-department-svc:3000
       QUERY_SVC_URL: http://parikshahub-query-svc:3000
+      AUDIT_SVC_URL: http://parikshahub-audit-svc:3000
       JWT_ISSUER: ${JWT_ISSUER:-https://parikshahub.local}
       JWT_AUDIENCE: ${JWT_AUDIENCE:-parikshahub-api}
       HUB_SHARED_TOKEN_SALT: ${HUB_SHARED_TOKEN_SALT:-dev_hub_token_salt_change_in_prod}
@@ -434,6 +438,123 @@ services:
       redis-cache:
         condition: service_healthy
       redis-state:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  # ==================== P1 SERVICES & SIMULATORS ====================
+  parikshahub-attendance-svc:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: services/parikshahub_attendance_svc
+    restart: unless-stopped
+    environment:
+      <<: *node-env
+      SERVICE_NAME: parikshahub_attendance_svc
+      PORT: "3000"
+      DATABASE_URL: postgres://svc_attendance:${PG_PASSWORD_ATTENDANCE:-dev_pw_attendance}@postgres:5432/parikshahub_attendance
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  parikshahub-sim-sms-svc:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: simulators/parikshahub_sim_sms_svc
+    restart: unless-stopped
+    environment:
+      <<: *node-env
+      SERVICE_NAME: parikshahub_sim_sms_svc
+      PORT: "3000"
+
+  parikshahub-sim-whatsapp-svc:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: simulators/parikshahub_sim_whatsapp_svc
+    restart: unless-stopped
+    environment:
+      <<: *node-env
+      SERVICE_NAME: parikshahub_sim_whatsapp_svc
+      PORT: "3000"
+
+  parikshahub-notification-svc:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: services/parikshahub_notification_svc
+    restart: unless-stopped
+    environment:
+      <<: *node-env
+      SERVICE_NAME: parikshahub_notification_svc
+      PORT: "3000"
+      DATABASE_URL: postgres://svc_notification:${PG_PASSWORD_NOTIFICATION:-dev_pw_notification}@postgres:5432/parikshahub_notification
+      SMS_SIM_URL: http://parikshahub-sim-sms-svc:3000
+      WHATSAPP_SIM_URL: http://parikshahub-sim-whatsapp-svc:3000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis-state:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  parikshahub-department-svc:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: services/parikshahub_department_svc
+    restart: unless-stopped
+    environment:
+      <<: *node-env
+      SERVICE_NAME: parikshahub_department_svc
+      PORT: "3000"
+      DATABASE_URL: postgres://svc_department:${PG_PASSWORD_DEPARTMENT:-dev_pw_department}@postgres:5432/parikshahub_department
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  parikshahub-sim-department-svc:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: simulators/parikshahub_sim_department_svc
+    restart: unless-stopped
+    environment:
+      <<: *node-env
+      SERVICE_NAME: parikshahub_sim_department_svc
+      PORT: "3000"
+      DEPARTMENT_SVC_URL: http://parikshahub-department-svc:3000
+    depends_on:
+      parikshahub-department-svc:
+        condition: service_healthy
+
+  parikshahub-audit-svc:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: services/parikshahub_audit_svc
+    restart: unless-stopped
+    environment:
+      <<: *node-env
+      SERVICE_NAME: parikshahub_audit_svc
+      PORT: "3000"
+      DATABASE_URL: postgres://svc_audit:${PG_PASSWORD_AUDIT:-dev_pw_audit}@postgres:5432/parikshahub_audit
+    depends_on:
+      postgres:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy

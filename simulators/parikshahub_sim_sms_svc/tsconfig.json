@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "src"
+  },
+  "include": ["src/**/*"],
+  "references": [
+    { "path": "../../packages/@parikshahub/clock" },
+    { "path": "../../packages/@parikshahub/config" },
+    { "path": "../../packages/@parikshahub/http" },
+    { "path": "../../packages/@parikshahub/ids" },
+    { "path": "../../packages/@parikshahub/telemetry" },
+    { "path": "../../packages/@parikshahub/testkit" }
+  ]
+}

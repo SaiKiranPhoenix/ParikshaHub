@@ -1,0 +1,31 @@
+{
+  "name": "@parikshahub/parikshahub_sim_department_svc",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/index.js",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./simulator": { "types": "./dist/simulator.d.ts", "default": "./dist/simulator.js" }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@parikshahub/clock": "workspace:*",
+    "@parikshahub/config": "workspace:*",
+    "@parikshahub/crypto": "workspace:*",
+    "@parikshahub/http": "workspace:*",
+    "@parikshahub/telemetry": "workspace:*",
+    "express": "^5.1.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.1",
+    "supertest": "^7.1.0",
+    "vitest": "^3.1.1"
+  }
+}

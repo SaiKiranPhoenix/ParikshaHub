@@ -83,6 +83,16 @@ export default tseslint.config(
     }
   },
   {
+    files: ['tools/parikshahub_loadtest/**/*.js'],
+    languageOptions: {
+      globals: {
+        __ENV: 'readonly',
+        __VU: 'readonly',
+        __ITER: 'readonly'
+      }
+    }
+  },
+  {
     files: ['**/*.mjs', '**/*.js'],
     languageOptions: {
       globals: {

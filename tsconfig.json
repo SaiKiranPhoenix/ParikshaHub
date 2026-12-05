@@ -36,8 +36,15 @@
     { "path": "services/parikshahub_merit_svc" },
     { "path": "services/parikshahub_results_svc" },
     { "path": "services/parikshahub_query_svc" },
+    { "path": "services/parikshahub_attendance_svc" },
+    { "path": "services/parikshahub_notification_svc" },
+    { "path": "services/parikshahub_department_svc" },
+    { "path": "services/parikshahub_audit_svc" },
     { "path": "simulators/parikshahub_sim_payment_svc" },
     { "path": "simulators/parikshahub_sim_hub_svc" },
+    { "path": "simulators/parikshahub_sim_sms_svc" },
+    { "path": "simulators/parikshahub_sim_whatsapp_svc" },
+    { "path": "simulators/parikshahub_sim_department_svc" },
     { "path": "apps/parikshahub_ui" },
     { "path": "tools/parikshahub_scenarios" }
   ]
