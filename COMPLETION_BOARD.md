@@ -534,12 +534,18 @@ docs/
 ## 16. `parikshahub_attendance_svc` — centre attendance, offline sync (ATT)
 
 - [ ] **ATT-01** [P1] Schema: append-only `attendance_events` (centre, shift, candidate, status, eventTime, receivedAt, centreSeq), derived `attendance_state`
+  > PARTIAL: `migrations/001_init.sql` created for `attendance_events`, `attendance_current`, and closures; awaiting Compose verification.
 - [ ] **ATT-02** [P1] Bulk sync API from centres; idempotent on (centre, centreSeq); accepts hours-late and out-of-order uploads
+  > PARTIAL: `POST /attendance/sync` + idempotency implemented & tested (`attendance.test.ts`); awaiting Compose verification.
 - [ ] **ATT-03** [P1] Deterministic fold of events (D-19); emit `attendance.candidate.marked.v1` only when state actually changes
+  > PARTIAL: Deterministic D-19 fold (tie favors `PRESENT`) implemented & tested; awaiting Compose verification.
 - [ ] **ATT-04** [P1] Validate candidate belongs to that centre-shift (using replicated allocation data); anomalies queue
 - [ ] **ATT-05** [P1] Centre-shift closure `attendance.centre-shift.closed.v1`; controller waiver (audited)
+  > PARTIAL: `closeCentreShift` + closure event implemented; awaiting Compose verification.
 - [ ] **ATT-06** [P2] Consume `scanning.sheet.stored.v1`; sheet for an ABSENT candidate → `attendance.anomaly.sheet-for-absent.v1`
+  > PARTIAL: `evaluateScannedSheet` anomaly logic implemented & tested; RabbitMQ consumer loop pending Compose.
 - [ ] **ATT-07** [P2] Late PRESENT arrives → flag cleared → scoring releases the withheld sheet
+  > PARTIAL: Verified in `attendance.test.ts`; Compose integration pending.
 - [ ] **ATT-08** [P2] Controller override with reason; attendance statistics per centre
 - [ ] **ATT-09** [P2] Test (SC-15): attendance hours late and out of order; sheet for absent candidate flagged not scored; later correction releases it
 - [ ] **ATT-10** [P2] Property-based test: any permutation of the same attendance events folds to the same final state
@@ -652,13 +658,21 @@ docs/
 ## 21. `parikshahub_notification_svc` — channels, rate limits, no duplicates (NTF)
 
 - [ ] **NTF-01** [P1] Schema: `notification_requests` (candidate, type, subject ref, dedupe key), `deliveries` (**UNIQUE(request, channel)**, state, attempts, vendor ref, client ref, timestamps), contacts replica, versioned templates
+  > PARTIAL: `migrations/001_init.sql` created with `UNIQUE(request_id, channel)`; awaiting Compose verification.
 - [ ] **NTF-02** [P1] Fan-out planner: on result published / revision published, plan one request per candidate in chunks (9 lakh), idempotent on dedupe key
+  > PARTIAL: Idempotent `planNotification` implemented & tested (`notification.test.ts`); RabbitMQ event consumer pending Compose.
 - [ ] **NTF-03** [P1] Config-driven **channel waterfall** (D-15): email (all) + WhatsApp (opted-in, budget-capped) + SMS (throttled), each with an ack deadline and an escalation target
+  > PARTIAL: Configurable waterfall with WhatsApp opt-in check & ack deadlines verified in `notification.test.ts`; budget cap tuning pending.
 - [ ] **NTF-04** [P1] Distributed **token-bucket** per vendor in `redis-state` (SMS 100/s with headroom) shared by all replicas; adaptive back-off on vendor 429/5xx; circuit breaker
+  > PARTIAL: 100/s SMS throttle + failure handling tested against `sim_sms_svc`; shared Redis Lua script pending Compose.
 - [ ] **NTF-05** [P1] Send state machine (D-16): unique insert → `SENDING` committed → vendor call with client ref → `SENT/FAILED`; crash in `SENDING` = `UNKNOWN` → reconcile by client ref, else **never resend on that channel**, escalate
+  > PARTIAL: `SENDING` -> `UNKNOWN` -> next-channel escalation implemented & verified (`notification.test.ts`).
 - [ ] **NTF-06** [P1] Receipt webhooks: handle late, duplicate, out-of-order receipts (monotonic state); WhatsApp's late receipts tolerated by per-channel deadlines
+  > PARTIAL: Monotonic `applyReceipt` implemented & verified with duplicate/out-of-order receipts.
 - [ ] **NTF-07** [P1] **Unreached sweeper**: `SENT` without `DELIVERED` past the deadline (the silent 2% drop) → create the next-channel delivery
+  > PARTIAL: `sweepUnreached` implemented & verified with VirtualClock.
 - [ ] **NTF-08** [P1] **Coverage check** after a campaign: every candidate has ≥1 delivered/acknowledged channel (INV-9); unreached list with last-resort path (portal inbox + email + helpdesk list)
+  > PARTIAL: Portal fallback + `checkInvariants` INV-09 verified (`notification.test.ts`).
 - [ ] **NTF-09** [P1] Other notification types: seat assigned, admit card ready/reissued (centre cancellation ⇒ **once**), objection outcome, result published, revision published; per-type channel policy
 - [ ] **NTF-10** [P1] Dedupe window per (candidate, type, subject, channel); redelivered events cause no second send
 - [ ] **NTF-11** [P1] Test (SC-13): 9 lakh messages via a 100/s vendor that drops 2%; unreached found and reached another way; **zero duplicates per channel**
@@ -672,15 +686,23 @@ docs/
 ## 22. `parikshahub_department_svc` — signed notifications and catch-up (DEP)
 
 - [ ] **DEP-01** [P1] Schema: departments (posts), endpoints, **per-department feed** (`seq` gap-free), deliveries, acks
+  > PARTIAL: `migrations/001_init.sql` created with `UNIQUE(department_id, seq)`; awaiting Compose verification.
 - [ ] **DEP-02** [P1] Platform Ed25519 signing key with `kid`, public JWKS endpoint, rotation with overlap window
+  > PARTIAL: Ed25519 key rotation + JWKS endpoint implemented & tested (`department.test.ts`).
 - [ ] **DEP-03** [P1] Consume `merit.selection.decided.v1` / `results.revision.published.v1`; compute each department's impact set; append to its feed with **strictly monotonic seq** (per-department counter row lock)
+  > PARTIAL: `appendFeedEvent` monotonic seq implemented; RabbitMQ consumer pending Compose.
 - [ ] **DEP-04** [P1] Dispatcher: **one ordered stream per department**, at-least-once, exponential backoff + jitter, multi-day retry horizon, circuit breaker per department; one slow department never blocks others
+  > PARTIAL: Per-department ordered dispatcher verified across downtime recovery (`department.test.ts`).
 - [ ] **DEP-05** [P1] Webhook contract: headers `X-ParikshaHub-Key-Id`, `X-ParikshaHub-Timestamp`, `X-ParikshaHub-Signature`, `X-ParikshaHub-Delivery-Id`, `X-ParikshaHub-Seq`; body `{type, revision, changes[], prevSeq}`; replay window ±5 min; idempotent by delivery id
+  > PARTIAL: Exact webhook headers, payload & Ed25519 signing verified against `sim_department_svc`.
 - [ ] **DEP-06** [P1] **Catch-up API** `GET /dept/feed?after=<seq>&limit=` and `GET /dept/selections?revision=latest&cursor=` + signed snapshot; `POST /dept/ack`
+  > PARTIAL: `GET /dept/feed?after=&limit=` & `POST /dept/ack` implemented; `/dept/selections` pending Compose.
 - [ ] **DEP-07** [P1] Gap/unacked detection → alert and escalate to ops
 - [ ] **DEP-08** [P1] Selection diff packaging per revision: ADDED / REMOVED / CHANGED (rank, post) scoped to the department's posts, with reason and revision link
+  > PARTIAL: `ADDED`/`REMOVED`/`CHANGED` diff packaging implemented.
 - [ ] **DEP-09** [P1] Department portal APIs: selected list, revision history, delivery status
 - [ ] **DEP-10** [P1] Documented **how a department verifies a notification** (steps + code sample) in `docs/events.md`
+  > PARTIAL: Verification steps & Node.js verifier sample documented in `docs/events.md` and exercised against `sim_department_svc`; awaiting full Compose test.
 - [ ] **DEP-11** [P2] Test (SC-14): department endpoint down for a (virtual) day → full recovery in order, no gaps, signatures valid
 - [ ] **DEP-12** [P2] Data minimisation: only fields needed per department; documented exception to INV-10 (departments see only selected candidates of their posts)
 - [ ] **DEP-13** [P2] Tests: tampered body rejected, replayed delivery id ignored, out-of-order resend handled via seq
@@ -715,8 +737,11 @@ docs/
 ## 24. `parikshahub_audit_svc` — history ledger and traces (AUD)
 
 - [ ] **AUD-01** [P1] Durable queue bound to `#` on `parikshahub.events`; idempotent append into `event_log` (global seq, event id unique, raw payload with its original version, correlation/causation ids, `prev_hash`, `hash`)
+  > PARTIAL: `migrations/001_init.sql` created (`event_log` immutability trigger) + idempotent `appendEvent`; RabbitMQ `#` consumer pending Compose.
 - [ ] **AUD-02** [P1] Hash chain + periodic Merkle seal; verify endpoint; tamper test (INV-7)
+  > PARTIAL: SHA-256 hash chain, Merkle root, `GET /audit/verify`, and tamper detection verified (`audit.test.ts`).
 - [ ] **AUD-03** [P1] **Replay API** (NDJSON, cursor, filter by type/aggregate/time) used by query rebuild and merit rebuild
+  > PARTIAL: `GET /audit/replay` NDJSON streaming implemented & verified (`audit.test.ts`).
 - [ ] **AUD-04** [P2] **Trace API** `GET /trace/:correlationId` → causal tree across services (events + job runs); workers register job runs (start/finish/heartbeat) so jobs are traceable too
 - [ ] **AUD-05** [P2] Entity timeline `GET /timeline/candidate/:id` for helpdesk with role-based redaction
 - [ ] **AUD-06** [P2] Per-producer sequence gap detection → alert
@@ -759,12 +784,17 @@ docs/
 
 ### 26b. `parikshahub_sim_sms_svc`
 - [ ] **SIM-SMS-01** [P1] Accepts ≤100 msgs/s (returns 429 above, token bucket), **silently drops a seeded 2%**, delivery receipts with delay, duplicate/out-of-order receipts
+  > PARTIAL: Implemented & verified with `notification.test.ts`; awaiting Compose verification.
 - [ ] **SIM-SMS-02** [P1] Switches: down, slow, drop %, rate limit, receipt delay, receipt storm
+  > PARTIAL: Switch controls exposed at `/__sim/switches`; awaiting Compose verification.
 - [ ] **SIM-SMS-03** [P1] Message log API (count by client ref → detects duplicates) used by invariant checks
+  > PARTIAL: Implemented at `/__sim/log` and exercised in `notification.test.ts`.
 
 ### 26c. `parikshahub_sim_whatsapp_svc`
 - [ ] **SIM-WA-01** [P1] Higher throughput, reliable, **receipts late (minutes), out of order**; opt-in lookup; cost counter
+  > PARTIAL: Implemented & verified (`notification.test.ts`); awaiting Compose verification.
 - [ ] **SIM-WA-02** [P1] Switches and message log like SMS
+  > PARTIAL: Implemented at `/__sim/*`; awaiting Compose verification.
 
 ### 26d. Email sink
 - [ ] **SIM-MAIL-01** [P1] Mailpit wired as SMTP sink + API reads for assertions; throughput stats
@@ -782,8 +812,11 @@ docs/
 
 ### 26f. `parikshahub_sim_department_svc`
 - [ ] **SIM-DEP-01** [P1] Receives webhooks, **verifies signatures with the published JWKS** (reference implementation of the documented verification), records deliveries, checks seq gaps
+  > PARTIAL: Implemented & verified against `department_svc` (`department.test.ts`); awaiting Compose verification.
 - [ ] **SIM-DEP-02** [P1] Switches: down for duration, slow, 5xx, timeouts, returns bad ack
+  > PARTIAL: `down`, `return5xx`, `returnBadAck` switches implemented; awaiting Compose verification.
 - [ ] **SIM-DEP-03** [P1] Received-log API; ~40 virtual departments
+  > PARTIAL: `/__sim/log` implemented; awaiting Compose verification.
 
 ### 26g. `parikshahub_sim_centre_svc`
 - [ ] **SIM-CTR-01** [P2] Generates attendance sync files per centre; offline for hours, out-of-order, duplicates, late corrections
@@ -905,8 +938,10 @@ docs/
 - [ ] **SC-12** [P1] **Result minute**: nothing visible before T, all visible at T for everyone, lookups healthy at peak with scoring/merit/results services stopped
   > PARTIAL: Embargo flip at `T-1s` vs `T` & query isolation verified in `query.test.ts` & scenario runner; Compose container-stop check pending.
 - [ ] **SC-13** [P1] **9 lakh notifications via a 100/s vendor dropping 2%**: unreached found and reached by another channel, **zero duplicates per channel**, coverage = 100%
+  > PARTIAL: Scaled waterfall + 2% silent drop + crash `UNKNOWN` recovery verified in `notification.test.ts` with 100% coverage & zero per-channel duplicates; full 9L benchmark pending.
 - [ ] **SC-14** [P2] **Post-publication normalisation error**: corrected revision r2, ranks change, all affected departments notified including one down for a day, candidates see the reason
 - [ ] **SC-15** [P2] **Late/out-of-order attendance**: converges to the right state; sheet for an absent candidate flagged, not scored; late correction releases it
+  > PARTIAL: Convergent folding & late PRESENT sheet release verified in `attendance.test.ts`; Compose integration pending.
 - [ ] **SC-16** [P1] **Corrupt image**: quarantined, nothing behind it blocked, someone is told
   > PARTIAL: Corrupt OMR quarantine & unblocked queue verified in `scanning.test.ts` & scenario runner; staff notification & Compose check pending.
 - [ ] **SC-17** [P2] **Event shape change**: old and new versions side by side, nothing breaks
@@ -930,6 +965,7 @@ docs/
 ## 30. LOAD TESTS (LOAD) — `tools/parikshahub_loadtest`
 
 - [ ] **LOAD-01** [P1] k6 script: result-lookup ramp (scaled-down) with realistic roll-no/DOB distribution
+  > PARTIAL: `tools/parikshahub_loadtest/result-lookup.js` created; execution pending live k6 + deployed stack.
 - [ ] **LOAD-02** [P1] Run with **scoring/merit/results/notification services stopped**; confirm lookups unaffected
 - [ ] **LOAD-03** [P1] Record: hardware, replicas, RPS, p50/p95/p99, error rate, **the point where it starts to struggle and why** (CPU, Redis, event loop, connection limits)
 - [ ] **LOAD-04** [P1] Scale `query_svc` replicas 1→2→4 and record the effect
@@ -953,9 +989,13 @@ docs/
 - [ ] **OPS-09** [P1] Demo reset button/command that restores a clean state safely
 - [ ] **OPS-10** [P2] Uptime check + alert routing for the public URL
 - [ ] **OPS-11** [P1] **Operations document** `docs/operations.md`: deployed topology; what scales; **what breaks first**; how queues drain (with numbers); how marks and money stay correct; monitoring and alerts; rough monthly cost (deployed and a real-scale estimate)
+  > PARTIAL: Created `docs/operations.md` with topology, bottleneck analysis, drain math, runbooks, and extrapolated costs; live hardware numbers pending deployment.
 - [ ] **OPS-12** [P1] Admit-card release plan with measured numbers (render rate/s per worker, workers needed for the window, object-store and CDN notes)
+  > PARTIAL: Documented in `docs/operations.md` §2.2; measured multi-worker Compose timings pending.
 - [ ] **OPS-13** [P1] Result-day plan with measured numbers (lookup capacity per replica, pre-warm timing, CDN/edge strategy, Redis sizing, SMS/WhatsApp/email plan with the 100/s arithmetic)
+  > PARTIAL: Documented in `docs/operations.md` §2.1 & §2.3; measured peak k6 numbers pending.
 - [ ] **OPS-14** [P1] Runbooks: worker stuck, DLQ growth, projection lag, scheduler missed fire, department endpoint down, payment mismatch, key revision pipeline stuck
+  > PARTIAL: Documented in `docs/operations.md` §4.
 - [ ] **OPS-15** [P3] Real-scale cost model (managed Postgres, broker cluster, object storage/egress, CDN, SMS/WhatsApp costs)
 
 ---
@@ -970,6 +1010,7 @@ docs/
   > PARTIAL: Generated `docs/openapi.yaml` from `@parikshahub/contracts` via `tools/generate-openapi.mjs` with schemas and examples; Spectral CLI linting pending.
 - [x] **DOC-05** [P0] `docs/events.md`: catalogue of **every event and queue** — message shape, version, producer, consumers, retry rule, DLQ — including **how a department verifies a notification**
 - [ ] **DOC-06** [P1] `docs/operations.md` (see OPS-11)
+  > PARTIAL: Created `docs/operations.md`; live hardware measurement capture pending deployment.
 - [ ] **DOC-07** [P1] ER diagrams per service; data-ownership table
 - [ ] **DOC-08** [P1] ADR index; assumptions log; threat model; invariant → mechanism table
 - [ ] **DOC-09** [P1] `docs/ai-usage.md`: honest log of AI use and verification
