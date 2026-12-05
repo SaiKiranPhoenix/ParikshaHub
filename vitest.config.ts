@@ -7,6 +7,7 @@ export default defineConfig({
       'packages/@parikshahub/*/test/**/*.test.ts',
       'services/*/test/**/*.test.ts',
       'simulators/*/test/**/*.test.ts',
+      'apps/*/test/**/*.test.{ts,tsx}',
       'tools/**/*.test.{ts,mjs}'
     ],
     coverage: {

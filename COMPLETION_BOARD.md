@@ -790,14 +790,20 @@ docs/
 ## 27. `parikshahub_ui` — React + Vite (plain but working; the core is judged, not the screens) (UI)
 
 - [ ] **UI-01** [P0] Vite + React + TS app, React Router, TanStack Query, Tailwind, typed API client generated from `@parikshahub/contracts`
+  > PARTIAL: Implemented `apps/parikshahub_ui` with Vite, React 19, React Router, TanStack Query, Tailwind CSS v4, and typed `@parikshahub/contracts` client (`vite build` + Vitest SSR test pass; live browser integration pending).
 - [ ] **UI-02** [P0] Auth: candidate OTP login, staff login, token refresh, role-based route guards, role-aware navigation
+  > PARTIAL: Implemented `AuthProvider`, refresh retry on 401, OTP + staff forms, and `RequireRole` route guards; live Compose login pending.
 - [ ] **UI-03** [P0] Login page lists **demo credentials per role** in the demo deployment
+  > PARTIAL: All 12 demo role credentials rendered & one-click fillable (`ui.test.tsx` verified); live login pending.
 - [ ] **UI-04** [P0] Candidate portal: profile + preferences + accessibility, photo upload, application status timeline
+  > PARTIAL: Profile/preferences/accessibility form, S3 presign/commit photo upload, and application timeline implemented; live backend check pending.
 - [ ] **UI-05** [P0] Candidate: pay fee (simulated gateway page), payment status that survives timeouts/late callbacks
+  > PARTIAL: Fee initiation with `Idempotency-Key` and polling reconciliation status implemented; live Compose test pending.
 - [ ] **UI-06** [P1] Candidate: seat/centre/shift, admit-card page with **state + position + ETA** while generation runs, download when ready, photo-change action, "this card is invalid, new one issued" banner
 - [ ] **UI-07** [P1] Candidate: provisional/final answer key view, file objections (pay ₹100 per question), objection status and refund state
 - [ ] **UI-08** [P1] Candidate: result page (own result only), **revision history**, **"why did my marks change"** explanation (question deltas, shift stats before/after, rank change), notifications inbox
 - [ ] **UI-09** [P1] Public pages: result lookup (roll no + DOB), "results at HH:MM" countdown driven by server time, QR verify page
+  > PARTIAL: Public result lookup, server-clock display, and `/verify` + `/v/:token` QR pages implemented; live integration pending.
 - [ ] **UI-10** [P1] Controller console: run allocation, stats, fairness, unmet needs, run diff, centre list, **cancel centre**, overflow worklist
 - [ ] **UI-11** [P1] Finance console: payments search, mismatches, force re-query, refunds, daily totals, CSV export
 - [ ] **UI-12** [P1] Scanning-ops console: batches per hub, progress, missing items, quarantine list, shift completeness
@@ -811,6 +817,7 @@ docs/
 - [ ] **UI-20** [P2] Error boundaries, skeleton/empty states, a11y basics (labels, keyboard, contrast), i18n scaffolding (English + one regional language)
 - [ ] **UI-21** [P2] Playwright smoke test: apply → pay → view admit card → result lookup
 - [ ] **UI-22** [P1] Built as static assets served by the edge container (no Node at runtime)
+  > PARTIAL: Multi-stage Nginx static Dockerfile + SPA `nginx.conf` implemented and Vite bundle built (`dist/`); container image build pending Docker daemon.
 
 ---
 
