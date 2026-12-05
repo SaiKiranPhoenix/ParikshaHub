@@ -96,25 +96,22 @@ export interface AdmitCardLookupSummary {
 
 export interface PublicResultResponse {
   published: boolean;
-  publishAt?: string;
+  publishAt?: string | null;
   rollNo?: string;
-  fullName?: string;
-  revision?: number;
-  rawMarksQuarter?: number;
+  revisionNumber?: number;
+  rawMarks?: string;
   normalisedMarks?: string;
   rank?: number;
   selectedPost?: string | null;
-  reason?: string;
 }
 
 export interface QrVerifyResponse {
-  valid: boolean;
-  reason?: string;
+  status: 'VALID' | 'SUPERSEDED' | 'WITHDRAWN' | 'UNKNOWN';
   rollNo?: string;
-  status?: string;
-  centreName?: string;
+  centreCode?: string;
   shiftId?: string;
   seatNo?: string;
+  version?: number;
 }
 
 export const DEMO_ACCOUNTS_FALLBACK: readonly DemoAccountInfo[] = [
@@ -209,7 +206,7 @@ export class ParikshaApiClient {
     });
   }
 
-  getDevInbox(identifier: string): Promise<{ identifier: string; messages: Array<{ code: string; sentAt: string }> }> {
+  getDevInbox(identifier: string): Promise<{ identifier: string; messages: Array<{ otp: string; sentAt: string }> }> {
     return this.request(`/api/public/auth/dev-inbox/${encodeURIComponent(identifier)}`);
   }
 

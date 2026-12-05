@@ -81,10 +81,12 @@ export function ResultLookupPage() {
             ) : (
               <div className="space-y-1">
                 <p className="font-semibold text-slate-900">
-                  {result.fullName} ({result.rollNo}) — Revision r{result.revision}
+                  Roll No: <span className="font-mono">{result.rollNo}</span> — Revision r
+                  {result.revisionNumber ?? 1}
                 </p>
                 <p className="text-slate-700">
-                  Normalised Marks: <span className="font-mono font-bold">{result.normalisedMarks}</span> | Rank:{' '}
+                  Normalised Marks: <span className="font-mono font-bold">{result.normalisedMarks}</span> | Raw:{' '}
+                  <span className="font-mono">{result.rawMarks}</span> | Rank:{' '}
                   <span className="font-mono font-bold">{result.rank}</span> | Selected Post:{' '}
                   <span className="font-mono">{result.selectedPost ?? 'None'}</span>
                 </p>
@@ -145,17 +147,17 @@ export function VerifyQrPage() {
       {verdict ? (
         <div
           className={`mt-4 rounded-lg border p-4 text-sm ${
-            verdict.valid
+            verdict.status === 'VALID'
               ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
               : 'border-red-200 bg-red-50 text-red-900'
           }`}
         >
           <p className="font-semibold">
-            {verdict.valid ? 'VALID CREDENTIAL' : `INVALID / REVOKED (${verdict.reason ?? 'UNKNOWN'})`}
+            {verdict.status === 'VALID' ? 'VALID CREDENTIAL' : `INVALID / ${verdict.status}`}
           </p>
           {verdict.rollNo ? (
             <p className="mt-1 font-mono text-xs">
-              Roll No: {verdict.rollNo} | Centre: {verdict.centreName} | Shift: {verdict.shiftId} | Seat:{' '}
+              Roll No: {verdict.rollNo} | Centre: {verdict.centreCode} | Shift: {verdict.shiftId} | Seat:{' '}
               {verdict.seatNo}
             </p>
           ) : null}
