@@ -54,5 +54,18 @@ describe('parikshahub_control_svc', () => {
     const s2 = await request(app).post('/seed').send({ scale: 'small', seed: 42 }).expect(201);
     expect(s1.body.datasetHash).toBe(s2.body.datasetHash);
     expect(s1.body.applicantCount).toBe(1000);
+
+    const initialFlags = await request(app).get('/flags').expect(200);
+    expect(initialFlags.body).toMatchObject({ maintenanceMode: false, readOnlyMode: false });
+
+    const updatedFlags = await request(app)
+      .post('/flags')
+      .send({ maintenanceMode: true, readOnlyMode: true, reason: 'Scheduled cutover' })
+      .expect(200);
+    expect(updatedFlags.body).toMatchObject({
+      maintenanceMode: true,
+      readOnlyMode: true,
+      reason: 'Scheduled cutover'
+    });
   });
 });

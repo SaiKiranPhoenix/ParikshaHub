@@ -343,14 +343,23 @@ docs/
 - [ ] **GW-07** [P0] Hub authentication (per-hub token) and department authentication (key id + signature/API key)
   > PARTIAL: Implemented + unit tested; awaiting Docker Compose runtime verification.
 - [ ] **GW-08** [P1] Redis token-bucket rate limits per IP / user / route class (result lookup and OTP strictest); `429` + `Retry-After`
+  > PARTIAL: Implemented via `@parikshahub/ratelimit` (`RedisTokenBucketLimiter` + `InMemoryTokenBucketLimiter`) with `OTP` / `LOOKUP` / `PUBLIC` / `AUTH_USER` / `HUB` / `DEPT` limits returning `429` + `Retry-After` (`gateway.test.ts` verified); live Redis Lua check pending Compose.
 - [ ] **GW-09** [P1] Circuit breaker + bulkhead per upstream; `503` problem+json with retry hint; read routes (results, admit status, QR verify) go **only** to `query_svc`
+  > PARTIAL: Implemented per-upstream `CircuitBreaker` + `Bulkhead` (`@parikshahub/circuit`) returning `503` + `Retry-After`, and routed `/api/public/results`, `/api/public/verify`, `/v/:token`, `/api/candidate/admitcards/status`, and `/api/candidate/status` strictly to `query_svc` (`gateway.test.ts` verified); Compose check pending.
 - [ ] **GW-10** [P1] Require `Idempotency-Key` on mutating public POSTs and pass it through
+  > PARTIAL: Enforced `requiresIdempotencyKey` (`400` problem+json when absent, forwarded upstream when present) and updated UI `ParikshaApiClient` (`gateway.test.ts` verified); Compose check pending.
 - [ ] **GW-11** [P1] Minimal middleware chain on the result-lookup hot path (measured, documented)
+  > PARTIAL: Fast-path `/api/public/results/lookup`, `/api/public/verify/:token`, `/v/:token` mounted ahead of JWT/RBAC/idempotency overhead, measured in `gateway.test.ts` and documented in `docs/operations.md` §2.1; live k6 Compose check pending.
 - [ ] **GW-12** [P1] Aggregated OpenAPI served at `/docs`; CI check that spec matches contracts
+  > PARTIAL: Implemented `/docs`, `/docs/openapi.json`, and `/docs/openapi.yaml` from `@parikshahub/contracts` (`src/openapi.ts`) with contract parity assertions in `gateway.test.ts`; Compose check pending.
 - [ ] **GW-13** [P1] Maintenance/read-only flag from control svc honoured at the edge
+  > PARTIAL: Added `/flags` to `control_svc` (`ctl:flags:snapshot` in `redis-state`) and `FlagsCache` enforcement in `gateway_svc` returning `503` + `Retry-After` (`gateway.test.ts` verified); Compose check pending.
 - [ ] **GW-14** [P1] SSE endpoint passthrough for live progress (admit-card status, campaign progress)
+  > PARTIAL: Implemented streaming `text/event-stream` passthrough with `x-accel-buffering: no` and disconnect abort handling (`gateway.test.ts` verified); Compose check pending.
 - [ ] **GW-15** [P1] Tests: authZ matrix (every route × every role), rate limits, upstream-down behaviour, IDOR attempts
+  > PARTIAL: Full 12-role × protected-route RBAC matrix, rate limits, circuit breaker/bulkhead, flags, SSE, and OpenAPI parity verified in `gateway.test.ts` (plus horizontal IDOR in `invariants_and_security.test.ts`); Compose verification pending.
 - [ ] **GW-16** [P2] Sampled access log without PII; per-hub quotas; slow-request detection
+  > PARTIAL: Implemented sampled PII-free access logging, slow-request warnings, and per-hub rate-limit isolation (`gateway.test.ts` verified); Compose verification pending.
 - [ ] **GW-17** [P3] Request signing option for hubs (replay-proof timestamp+nonce)
 
 ## 10. `parikshahub_identity_svc` — users, roles, tokens (ID)
@@ -777,6 +786,7 @@ docs/
 - [ ] **CTL-05** [P1] Isolated **exam cycle per scenario run** so runs don't contaminate each other; reset/clean endpoint
 - [ ] **CTL-06** [P1] Fault-injection control plane: proxy to simulator switches; list/kill/restart components via the ops sidecar; chaos schedule
 - [ ] **CTL-07** [P1] Feature flags: maintenance mode, read-only mode
+  > PARTIAL: `GET /flags` and `POST /flags` persisted in `redis-state` (`ctl:flags:snapshot`) implemented & tested in `control_svc` (`control.test.ts`); Compose check pending.
 - [ ] **CTL-08** [P1] System status aggregator: service health, queue depths (RabbitMQ API), consumer lag, DLQ sizes
 - [ ] **CTL-09** [P1] Queue admin with guardrails: inspect DLQ, replay selected messages, purge with confirmation — all audited
 - [ ] **CTL-10** [P1] Runbook actions: trigger allocation, admit-card run, scoring, rescoring (calls owner APIs)

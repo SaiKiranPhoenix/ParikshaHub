@@ -11,6 +11,14 @@ import { buildReferenceCatalogue, type ReferenceCatalogue } from './catalogue.js
 
 export const CLOCK_REDIS_KEY = 'ctl:clock:snapshot';
 export const CLOCK_PUBSUB_CHANNEL = 'ctl:clock:updates';
+export const FLAGS_REDIS_KEY = 'ctl:flags:snapshot';
+
+export interface FeatureFlagsSnapshot {
+  maintenanceMode: boolean;
+  readOnlyMode: boolean;
+  reason?: string;
+  updatedAt: string;
+}
 
 export interface ExamWindows {
   applicationOpenAt: string;
@@ -57,6 +65,7 @@ export class ControlService {
   private currentConfig: ExamConfigRecord;
   private readonly catalogue: ReferenceCatalogue;
   private readonly emittedEvents: EventEnvelope[] = [];
+  private featureFlags: FeatureFlagsSnapshot;
 
   constructor(
     private readonly options: {
@@ -70,6 +79,11 @@ export class ControlService {
     this.virtualClock = new VirtualClock(startMs, { frozen: false });
     this.catalogue = buildReferenceCatalogue(42);
     this.currentConfig = this.buildDefaultExamConfig(startMs);
+    this.featureFlags = {
+      maintenanceMode: false,
+      readOnlyMode: false,
+      updatedAt: this.virtualClock.nowIso()
+    };
   }
 
   getClock(): Clock {
@@ -124,6 +138,31 @@ export class ControlService {
     } else {
       await this.persistClockSnapshot();
     }
+    const rawFlags = await this.options.redisState.get(FLAGS_REDIS_KEY);
+    if (rawFlags) {
+      this.featureFlags = JSON.parse(rawFlags) as FeatureFlagsSnapshot;
+    }
+  }
+
+  getFeatureFlags(): FeatureFlagsSnapshot {
+    return { ...this.featureFlags };
+  }
+
+  async setFeatureFlags(input: {
+    maintenanceMode?: boolean;
+    readOnlyMode?: boolean;
+    reason?: string;
+  }): Promise<FeatureFlagsSnapshot> {
+    this.featureFlags = {
+      maintenanceMode: input.maintenanceMode ?? this.featureFlags.maintenanceMode,
+      readOnlyMode: input.readOnlyMode ?? this.featureFlags.readOnlyMode,
+      ...(input.reason !== undefined ? { reason: input.reason } : {}),
+      updatedAt: this.virtualClock.nowIso()
+    };
+    if (this.options.redisState) {
+      await this.options.redisState.set(FLAGS_REDIS_KEY, JSON.stringify(this.featureFlags));
+    }
+    return this.getFeatureFlags();
   }
 
   private async persistClockSnapshot(): Promise<void> {

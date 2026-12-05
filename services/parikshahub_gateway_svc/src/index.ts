@@ -1,3 +1,4 @@
+import { Redis } from 'ioredis';
 import { RemoteClock, SystemClock } from '@parikshahub/clock';
 import { createLogger } from '@parikshahub/telemetry';
 import { getConfig } from './config.js';
@@ -19,6 +20,8 @@ async function main() {
     await clock.start();
   }
 
+  const redisState = config.REDIS_STATE_URL ? new Redis(config.REDIS_STATE_URL) : undefined;
+
   const app = buildApp({
     serviceName: config.SERVICE_NAME,
     clock,
@@ -26,6 +29,9 @@ async function main() {
     jwtIssuer: config.JWT_ISSUER,
     jwtAudience: config.JWT_AUDIENCE,
     hubTokenSalt: config.HUB_SHARED_TOKEN_SALT,
+    redisState,
+    slowRequestMs: config.SLOW_REQUEST_MS,
+    accessLogSampleRate: config.ACCESS_LOG_SAMPLE_RATE,
     upstreams: {
       identity: config.IDENTITY_SVC_URL,
       control: config.CONTROL_SVC_URL,
@@ -53,7 +59,9 @@ async function main() {
   const shutdown = (signal: string) => {
     logger.info({ signal }, 'shutting down gracefully');
     if (clock instanceof RemoteClock) clock.stop();
-    server.close(() => process.exit(0));
+    server.close(() => {
+      void (redisState ? redisState.quit() : Promise.resolve()).then(() => process.exit(0));
+    });
   };
 
   process.on('SIGTERM', () => {

@@ -41,6 +41,14 @@ export function buildApp(deps: {
       res.json({ status: deps.query.getCandidateStatus(applicantId, examCycleId) });
     });
 
+    router.get('/admitcards/status', (req, res) => {
+      const applicantId = req.header('x-principal-id') ?? '';
+      const examCycleId =
+        req.header('x-exam-cycle-id') ?? '01950000-0000-7000-8000-000000000001';
+      res.setHeader('x-parikshahub-projected-at', deps.query.getLastProjectedAt());
+      res.json({ status: deps.query.getCandidateStatus(applicantId, examCycleId) });
+    });
+
     router.get('/internal/invariants', (_req, res) => {
       res.json({
         service: deps.serviceName,
