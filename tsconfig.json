@@ -22,6 +22,9 @@
     { "path": "packages/@parikshahub/http" },
     { "path": "packages/@parikshahub/idempotency" },
     { "path": "packages/@parikshahub/authz" },
-    { "path": "packages/@parikshahub/testkit" }
+    { "path": "packages/@parikshahub/testkit" },
+    { "path": "services/parikshahub_control_svc" },
+    { "path": "services/parikshahub_identity_svc" },
+    { "path": "services/parikshahub_gateway_svc" }
   ]
 }

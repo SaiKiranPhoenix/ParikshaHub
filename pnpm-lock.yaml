@@ -285,6 +285,174 @@ importers:
         specifier: workspace:*
         version: link:../marks
 
+  services/parikshahub_control_svc:
+    dependencies:
+      '@parikshahub/clock':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/clock
+      '@parikshahub/config':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/config
+      '@parikshahub/contracts':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/contracts
+      '@parikshahub/crypto':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/crypto
+      '@parikshahub/db':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/db
+      '@parikshahub/events':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/events
+      '@parikshahub/http':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/http
+      '@parikshahub/ids':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/ids
+      '@parikshahub/outbox':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/outbox
+      '@parikshahub/telemetry':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/telemetry
+      '@parikshahub/testkit':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/testkit
+      express:
+        specifier: ^5.1.0
+        version: 5.3.0(supports-color@7.2.0)
+      ioredis:
+        specifier: ^5.6.0
+        version: 5.11.1(supports-color@7.2.0)
+      pg:
+        specifier: ^8.14.1
+        version: 8.23.1
+      zod:
+        specifier: ^3.24.2
+        version: 3.25.76
+    devDependencies:
+      '@types/express':
+        specifier: ^5.0.1
+        version: 5.0.6
+      '@types/pg':
+        specifier: ^8.11.11
+        version: 8.23.1
+      '@types/supertest':
+        specifier: ^6.0.3
+        version: 6.0.3
+      supertest:
+        specifier: ^7.1.0
+        version: 7.3.2(supports-color@7.2.0)
+      vitest:
+        specifier: ^3.1.1
+        version: 3.2.7(@types/node@24.19.4)(jiti@2.6.1)(supports-color@7.2.0)(tsx@4.23.15)
+
+  services/parikshahub_gateway_svc:
+    dependencies:
+      '@parikshahub/authz':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/authz
+      '@parikshahub/clock':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/clock
+      '@parikshahub/config':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/config
+      '@parikshahub/contracts':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/contracts
+      '@parikshahub/crypto':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/crypto
+      '@parikshahub/http':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/http
+      '@parikshahub/telemetry':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/telemetry
+      express:
+        specifier: ^5.1.0
+        version: 5.3.0(supports-color@7.2.0)
+      zod:
+        specifier: ^3.24.2
+        version: 3.25.76
+    devDependencies:
+      '@parikshahub/testkit':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/testkit
+      '@types/express':
+        specifier: ^5.0.1
+        version: 5.0.6
+      supertest:
+        specifier: ^7.1.0
+        version: 7.3.2(supports-color@7.2.0)
+      vitest:
+        specifier: ^3.1.1
+        version: 3.2.7(@types/node@24.19.4)(jiti@2.6.1)(supports-color@7.2.0)(tsx@4.23.15)
+
+  services/parikshahub_identity_svc:
+    dependencies:
+      '@parikshahub/authz':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/authz
+      '@parikshahub/clock':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/clock
+      '@parikshahub/config':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/config
+      '@parikshahub/contracts':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/contracts
+      '@parikshahub/crypto':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/crypto
+      '@parikshahub/db':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/db
+      '@parikshahub/events':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/events
+      '@parikshahub/http':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/http
+      '@parikshahub/ids':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/ids
+      '@parikshahub/outbox':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/outbox
+      '@parikshahub/telemetry':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/telemetry
+      express:
+        specifier: ^5.1.0
+        version: 5.3.0(supports-color@7.2.0)
+      pg:
+        specifier: ^8.14.1
+        version: 8.23.1
+      zod:
+        specifier: ^3.24.2
+        version: 3.25.76
+    devDependencies:
+      '@parikshahub/testkit':
+        specifier: workspace:*
+        version: link:../../packages/@parikshahub/testkit
+      '@types/express':
+        specifier: ^5.0.1
+        version: 5.0.6
+      '@types/pg':
+        specifier: ^8.11.11
+        version: 8.23.1
+      supertest:
+        specifier: ^7.1.0
+        version: 7.3.2(supports-color@7.2.0)
+      vitest:
+        specifier: ^3.1.1
+        version: 3.2.7(@types/node@24.19.4)(jiti@2.6.1)(supports-color@7.2.0)(tsx@4.23.15)
+
 packages:
 
   '@ampproject/remapping@2.3.0':
@@ -674,6 +842,9 @@ packages:
   '@humanwhocodes/retry@0.4.3':
     resolution: {integrity: sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ==}
     engines: {node: '>=18.18'}
+
+  '@ioredis/commands@1.10.0':
+    resolution: {integrity: sha512-UmeW7z4LfctwoQ5wkhVzgq8tXkreED2xZGpX+Bg+zA+WJFZCT6c062AfCK/Dfk81xZnnwdhJCUMkitihRaoC2Q==}
 
   '@isaacs/cliui@8.0.2':
     resolution: {integrity: sha512-O8jcjabXaleOG9DQ0+ARXWZBTfnP4WNAqzuiJK7ll44AmxGKv/J2M4TPjxjY3znBCfvBXFzucm1twdyFybFqEA==}
@@ -1185,6 +1356,10 @@ packages:
     resolution: {integrity: sha512-BSeNnyus75C4//NQ9gQt1/csTXyo/8Sb+afLAkzAptFuMsod9HFokGNudZpi/oQV73hnVK+sR+5PVRMd+Dr7YQ==}
     engines: {node: '>=12'}
 
+  cluster-key-slot@1.1.1:
+    resolution: {integrity: sha512-rwHwUfXL40Chm1r08yrhU3qpUvdVlgkKNeyeGPOxnW8/SyVDvgRaed/Uz54AqWNaTCAThlj6QAs3TZcKI0xDEw==}
+    engines: {node: '>=0.10.0'}
+
   color-convert@2.0.1:
     resolution: {integrity: sha512-RRECPsj7iu/xb5oKYcsFHSppFNnsj/52OVTRKb4zP5onXwVF3zVmmToNcOfGC+CRDpfK/U584fMg38ZHCaElKQ==}
     engines: {node: '>=7.0.0'}
@@ -1284,6 +1459,10 @@ packages:
   delayed-stream@1.0.0:
     resolution: {integrity: sha512-ZySD7Nf91aLB0RxL4KGrKHBXl7Eds1DAmEdcoVawXnLD7SDhpNgtuII2aAkg7a7QS41jxPSZ17p4VdGnMHk3MQ==}
     engines: {node: '>=0.4.0'}
+
+  denque@2.1.0:
+    resolution: {integrity: sha512-HVQE3AAb/pxF8fQAoiqpvg9i3evqug3hoiwakOyZAwJm+6vZehbkYXZ0l4JxS+I3QxM97v5aaRNhj8v5oBhekw==}
+    engines: {node: '>=0.10'}
 
   depd@2.0.0:
     resolution: {integrity: sha512-g7nH6P6dyDioJogAAGprGpCtVImJhpPk/roCzdb3fIh61/s/nPsfR6onyMwkCAR/OlC3yBC0lESvUoQEAssIrw==}
@@ -1690,6 +1869,10 @@ packages:
   ini@4.1.1:
     resolution: {integrity: sha512-QQnnxNyfvmHFIsj7gkPcYymR8Jdw/o7mp5ZFihxn6h8Ci6fh3Dx4E1gPjpQEpIuPo9XVNY/ZUwh4BPMjGyL01g==}
     engines: {node: ^14.17.0 || ^16.13.0 || >=18.0.0}
+
+  ioredis@5.11.1:
+    resolution: {integrity: sha512-ehuGcf94bQXhfagULNXrJdfnWO38v070jxSx/qE87Kjzmu2fU7ro5EFAb+OPituLqgfyuQaym5DlrNydW2sJ9A==}
+    engines: {node: '>=12.22.0'}
 
   ipaddr.js@1.9.1:
     resolution: {integrity: sha512-0KI/607xoxSToH7GjN1FfSbLoU0+btTicjsQSWQlh/hZykN8KpmMf7uYwPW3R+akZ6R/w18ZlXSHBYXiYUPO3g==}
@@ -2112,6 +2295,14 @@ packages:
     resolution: {integrity: sha512-57frrGM/OCTLqLOAh0mhVA9VBMHd+9U7Zb2THMGdBUoZVOtGbJzjxsYGDJ3A9AYYCP4hn6y1TVbaOfzWtm5GFg==}
     engines: {node: '>= 12.13.0'}
 
+  redis-errors@1.2.0:
+    resolution: {integrity: sha512-1qny3OExCf0UvUV/5wpYKf2YwPcOqXzkwKKSmKHiE6ZMQs5heeE/c8eXK+PNllPvmjgAbfnsbpkGZWy8cBpn9w==}
+    engines: {node: '>=4'}
+
+  redis-parser@3.0.0:
+    resolution: {integrity: sha512-DJnGAeenTdpMEH6uAJRK/uiyEIH9WVsUmoLwzudwGJUwZPp80PDBWPHXSAGNPwNvIXAbe7MSUB1zQFugFml66A==}
+    engines: {node: '>=4'}
+
   require-directory@2.1.1:
     resolution: {integrity: sha512-fGxEI7+wsG9xrvdjsrlmL22OMTTiHRwAMroiEeMgq8gzoLC/PQr7RsRDSTLUg/bZAZtF+TVIkHc6/4RIKrui+Q==}
     engines: {node: '>=0.10.0'}
@@ -2207,6 +2398,9 @@ packages:
 
   stackback@0.0.2:
     resolution: {integrity: sha512-1XMJE5fQo1jGH6Y/7ebnwPOBEkIEnT4QF32d5R1+VXdXveM0IBMJt8zfaxX1P3QhVwrYe+576+jkANtSS2mBbw==}
+
+  standard-as-callback@2.1.0:
+    resolution: {integrity: sha512-qoRRSyROncaz1z0mvYqIE4lCd9p2R90i6GxW3uZv5ucSu8tU7B5HXUP1gG8pVZsYNVaXjk8ClXHPttLyxAL48A==}
 
   statuses@2.0.2:
     resolution: {integrity: sha512-DvEy55V3DB7uknRo+4iOGT5fP1slR8wQohVdknigZPMpMstaKJQWhwiYBACJE3Ul2pTnATihhBYnRhZQHGBiRw==}
@@ -2934,6 +3128,8 @@ snapshots:
 
   '@humanwhocodes/retry@0.4.3': {}
 
+  '@ioredis/commands@1.10.0': {}
+
   '@isaacs/cliui@8.0.2':
     dependencies:
       string-width: 5.1.2
@@ -3462,6 +3658,8 @@ snapshots:
       strip-ansi: 6.0.1
       wrap-ansi: 7.0.0
 
+  cluster-key-slot@1.1.1: {}
+
   color-convert@2.0.1:
     dependencies:
       color-name: 1.1.4
@@ -3543,6 +3741,8 @@ snapshots:
   deep-is@0.1.4: {}
 
   delayed-stream@1.0.0: {}
+
+  denque@2.1.0: {}
 
   depd@2.0.0: {}
 
@@ -3919,6 +4119,18 @@ snapshots:
 
   ini@4.1.1: {}
 
+  ioredis@5.11.1(supports-color@7.2.0):
+    dependencies:
+      '@ioredis/commands': 1.10.0
+      cluster-key-slot: 1.1.1
+      debug: 4.4.3(supports-color@7.2.0)
+      denque: 2.1.0
+      redis-errors: 1.2.0
+      redis-parser: 3.0.0
+      standard-as-callback: 2.1.0
+    transitivePeerDependencies:
+      - supports-color
+
   ipaddr.js@1.9.1: {}
 
   is-arrayish@0.2.1: {}
@@ -4284,6 +4496,12 @@ snapshots:
 
   real-require@0.2.0: {}
 
+  redis-errors@1.2.0: {}
+
+  redis-parser@3.0.0:
+    dependencies:
+      redis-errors: 1.2.0
+
   require-directory@2.1.1: {}
 
   require-from-string@2.0.2: {}
@@ -4416,6 +4634,8 @@ snapshots:
   split2@4.2.0: {}
 
   stackback@0.0.2: {}
+
+  standard-as-callback@2.1.0: {}
 
   statuses@2.0.2: {}
 
