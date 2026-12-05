@@ -254,8 +254,8 @@ docs/
 - [x] **PKG-01** [P0] `config`: Zod env schema per service, fail-fast with readable errors, secrets never logged
 - [x] **PKG-02** [P0] `ids`: UUIDv7/ULID generator + parse + branded id types
 - [x] **PKG-03** [P0] `clock`: `Clock` interface, `SystemClock`, `VirtualClock`, `RemoteClock` (polls/subscribes to control svc ≤250 ms), `sleepUntil`, injected everywhere
-- [ ] **PKG-04** [P0] `contracts`: Zod schemas for every REST DTO and every event payload, versioned (`v1`, `v2`), TS types exported, JSON-schema export for docs
-- [ ] **PKG-05** [P0] `events`: envelope builder/validator, topology constants (exchange, routing keys, queue names), producer/consumer helpers
+- [x] **PKG-04** [P0] `contracts`: Zod schemas for every REST DTO and every event payload, versioned (`v1`, `v2`), TS types exported, JSON-schema export for docs
+- [x] **PKG-05** [P0] `events`: envelope builder/validator, topology constants (exchange, routing keys, queue names), producer/consumer helpers
 - [ ] **PKG-06** [P0] `db`: Drizzle helpers, transaction wrapper, advisory-lock helper, optimistic `version` helper, migration runner, `ON CONFLICT` helpers, bulk insert in chunks
 - [ ] **PKG-07** [P0] `outbox`: write event in the **same transaction** as state change; relay with `FOR UPDATE SKIP LOCKED`, publisher confirms, ordered per aggregate, backoff, metrics (lag, size)
 - [ ] **PKG-08** [P0] `inbox`: `processed_events(event_id, consumer)` unique insert in the handler transaction; at-least-once in, effectively-once out
@@ -883,7 +883,7 @@ docs/
 |---|---|---|---|
 | 5. REQUIREMENTS & ANALYSIS (REQ) — `docs/requirements.md`, `docs/adr/` | 8 | 13 | 61.5% |
 | 6. REPOSITORY & DEVELOPER EXPERIENCE (REPO) | 7 | 13 | 53.8% |
-| 7. SHARED PACKAGES (PKG) — `packages/@parikshahub/*` | 6 | 23 | 26.1% |
+| 7. SHARED PACKAGES (PKG) — `packages/@parikshahub/*` | 8 | 23 | 34.8% |
 | 8. INFRASTRUCTURE & ONE-COMMAND ENVIRONMENT (INF) — `infra/`, `docker-compose.yml` | 0 | 23 | 0.0% |
 | 9. `parikshahub_gateway_svc` — edge API (GW) | 0 | 17 | 0.0% |
 | 10. `parikshahub_identity_svc` — users, roles, tokens (ID) | 0 | 15 | 0.0% |
@@ -911,4 +911,4 @@ docs/
 | 32. DOCUMENTATION DELIVERABLES (DOC) | 0 | 14 | 0.0% |
 | 33. LIVE-DEFENCE READINESS (INT) | 0 | 5 | 0.0% |
 | 34. FINAL SUBMISSION CHECKLIST (SUB) | 0 | 12 | 0.0% |
-| **TOTAL** | **21** | **516** | **4.1%** |
+| **TOTAL** | **23** | **516** | **4.5%** |

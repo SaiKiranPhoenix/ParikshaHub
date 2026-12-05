@@ -31,4 +31,5 @@
 | Package | Scope | Why Chosen | Alternative Rejected |
 |---|---|---|---|
 | `zod` | `@parikshahub/config`, `@parikshahub/contracts`, `@parikshahub/http`, services | Single schema definition yielding runtime validation, TypeScript types, and OpenAPI JSON schemas | Joi / Yup (weaker TS inference and OpenAPI export) |
+| `zod-to-json-schema` | `@parikshahub/contracts` | Converts Zod schemas to JSON Schema for OpenAPI generation | Hand-written OpenAPI YAML (drifts from runtime validators) |
 | `decimal.js` | `@parikshahub/marks`, `parikshahub_merit_svc` | Arbitrary-precision decimal arithmetic with explicit `ROUND_HALF_UP` for normalisation without IEEE-754 float drift | Native JS `number` (precision drift on SD/mean division) |
