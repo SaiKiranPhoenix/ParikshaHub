@@ -15,10 +15,35 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked.map((cfg) => ({
     ...cfg,
-    files: ['**/*.ts', '**/*.tsx']
+    files: ['**/*.ts', '**/*.tsx'],
+    ignores: ['**/test/**', '**/*.test.ts', '**/*.spec.ts']
+  })),
+  ...tseslint.configs.recommended.map((cfg) => ({
+    ...cfg,
+    files: ['**/test/**/*.ts', '**/*.test.ts', '**/*.spec.ts']
   })),
   {
+    files: ['**/test/**/*.ts', '**/*.test.ts', '**/*.spec.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "NewExpression[callee.name='Date']",
+          message:
+            'Direct `new Date()` is forbidden outside @parikshahub/clock. Use VirtualClock.'
+        },
+        {
+          selector:
+            "CallExpression[callee.object.name='Date'][callee.property.name='now']",
+          message:
+            'Direct `Date.now()` is forbidden outside @parikshahub/clock. Use VirtualClock.'
+        }
+      ]
+    }
+  },
+  {
     files: ['**/*.ts', '**/*.tsx'],
+    ignores: ['**/test/**', '**/*.test.ts', '**/*.spec.ts'],
     languageOptions: {
       parserOptions: {
         projectService: true,
