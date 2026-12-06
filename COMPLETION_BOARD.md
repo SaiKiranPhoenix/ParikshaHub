@@ -469,44 +469,33 @@ docs/
 
 ## 16. `parikshahub_attendance_svc` — centre attendance, offline sync (ATT)
 
-- [ ] **ATT-01** [P1] Schema: append-only `attendance_events` (centre, shift, candidate, status, eventTime, receivedAt, centreSeq), derived `attendance_state`
-  > PARTIAL: `migrations/001_init.sql` created for `attendance_events`, `attendance_current`, and closures; awaiting Compose verification.
-- [ ] **ATT-02** [P1] Bulk sync API from centres; idempotent on (centre, centreSeq); accepts hours-late and out-of-order uploads
-  > PARTIAL: `POST /attendance/sync` + idempotency implemented & tested (`attendance.test.ts`); awaiting Compose verification.
-- [ ] **ATT-03** [P1] Deterministic fold of events (D-19); emit `attendance.candidate.marked.v1` only when state actually changes
-  > PARTIAL: Deterministic D-19 fold (tie favors `PRESENT`) implemented & tested; awaiting Compose verification.
-- [ ] **ATT-04** [P1] Validate candidate belongs to that centre-shift (using replicated allocation data); anomalies queue
-- [ ] **ATT-05** [P1] Centre-shift closure `attendance.centre-shift.closed.v1`; controller waiver (audited)
-  > PARTIAL: `closeCentreShift` + closure event implemented; awaiting Compose verification.
-- [ ] **ATT-06** [P2] Consume `scanning.sheet.stored.v1`; sheet for an ABSENT candidate → `attendance.anomaly.sheet-for-absent.v1`
-  > PARTIAL: `evaluateScannedSheet` anomaly logic implemented & tested; RabbitMQ consumer loop pending Compose.
-- [ ] **ATT-07** [P2] Late PRESENT arrives → flag cleared → scoring releases the withheld sheet
-  > PARTIAL: Verified in `attendance.test.ts`; Compose integration pending.
-- [ ] **ATT-08** [P2] Controller override with reason; attendance statistics per centre
-- [ ] **ATT-09** [P2] Test (SC-15): attendance hours late and out of order; sheet for absent candidate flagged not scored; later correction releases it
-- [ ] **ATT-10** [P2] Property-based test: any permutation of the same attendance events folds to the same final state
+- [x] **ATT-01** [P1] Schema: append-only `attendance_events` (centre, shift, candidate, status, eventTime, receivedAt, centreSeq), derived `attendance_state`
+- [x] **ATT-02** [P1] Bulk sync API from centres; idempotent on (centre, centreSeq); accepts hours-late and out-of-order uploads
+- [x] **ATT-03** [P1] Deterministic fold of events (D-19); emit `attendance.candidate.marked.v1` only when state actually changes
+- [x] **ATT-04** [P1] Validate candidate belongs to that centre-shift (using replicated allocation data); anomalies queue
+- [x] **ATT-05** [P1] Centre-shift closure `attendance.centre-shift.closed.v1`; controller waiver (audited)
+- [x] **ATT-06** [P2] Consume `scanning.sheet.stored.v1`; sheet for an ABSENT candidate → `attendance.anomaly.sheet-for-absent.v1`
+- [x] **ATT-07** [P2] Late PRESENT arrives → flag cleared → scoring releases the withheld sheet
+- [x] **ATT-08** [P2] Controller override with reason; attendance statistics per centre
+- [x] **ATT-09** [P2] Test (SC-15): attendance hours late and out of order; sheet for absent candidate flagged not scored; later correction releases it
+- [x] **ATT-10** [P2] Property-based test: any permutation of the same attendance events folds to the same final state
 
 ## 17. `parikshahub_answerkey_svc` — key sets, objections (KEY)
 
-- [ ] **KEY-01** [P0] Schema: papers (per shift), questions, **key_sets** (version, kind `PROVISIONAL|REVISED|FINAL`, status, content hash), `key_items` (accepted answers[], `ACTIVE|DROPPED`, rationale), `key_changes`, objections
-  > PARTIAL: `migrations/001_init.sql` created; awaiting Compose verification.
-- [ ] **KEY-02** [P0] **A KeySet version covers all three papers atomically** (D-11); published versions immutable; change = new version
-  > PARTIAL: Implemented & tested (`validatePapers` + immutability check); awaiting Compose verification.
-- [ ] **KEY-03** [P0] Rules: multi-correct (any accepted), dropped (everyone +1), validation (accepted ⊆ options, ≥1 unless dropped)
-  > PARTIAL: Implemented & unit tested; awaiting Compose verification.
-- [ ] **KEY-04** [P0] Publish `answerkey.version.published.v1` carrying the full key content + diff manifest versus the previous version
-  > PARTIAL: Implemented & tested; awaiting Compose verification.
-- [ ] **KEY-05** [P1] Workflow: expert drafts → second expert approves (four-eyes) → scheduled publish via `Clock`
-- [ ] **KEY-06** [P1] Objection window opens/closes by `Clock`; `answerkey.version.finalised.v1` declares the final KeySet
-- [ ] **KEY-07** [P1] Create objections from `payment.objection-fee.settled.v1` (idempotent per line id); late-paid objections auto-rejected with refund trigger
-- [ ] **KEY-08** [P1] Expert review view: objections **grouped per question** with counts and claimed answers
-- [ ] **KEY-09** [P1] Decision per question: uphold with new accepted set / drop / reject → objection outcome by D-12 → `answerkey.objection.decided.v1` per objection
-- [ ] **KEY-10** [P1] Candidate APIs: view own objections and status, view published keys
-- [ ] **KEY-11** [P1] Test (SC-09): 12,000 paid objections, upheld ones refunded exactly once, rejected ones not at all
-- [ ] **KEY-12** [P0] Test (SC-10, key side): revision changes 3 answers and drops 1; diff manifest exact
-  > PARTIAL: Passes in `answerkey.test.ts`; awaiting scenario runner (`TST-04`).
-- [ ] **KEY-13** [P2] Governance for post-final key corrections (chairman approval)
-- [ ] **KEY-14** [P1] `/internal/invariants`: published KeySets immutable (hash recomputation equals stored hash)
+- [x] **KEY-01** [P0] Schema: papers (per shift), questions, **key_sets** (version, kind `PROVISIONAL|REVISED|FINAL`, status, content hash), `key_items` (accepted answers[], `ACTIVE|DROPPED`, rationale), `key_changes`, objections
+- [x] **KEY-02** [P0] **A KeySet version covers all three papers atomically** (D-11); published versions immutable; change = new version
+- [x] **KEY-03** [P0] Rules: multi-correct (any accepted), dropped (everyone +1), validation (accepted ⊆ options, ≥1 unless dropped)
+- [x] **KEY-04** [P0] Publish `answerkey.version.published.v1` carrying the full key content + diff manifest versus the previous version
+- [x] **KEY-05** [P1] Workflow: expert drafts → second expert approves (four-eyes) → scheduled publish via `Clock`
+- [x] **KEY-06** [P1] Objection window opens/closes by `Clock`; `answerkey.version.finalised.v1` declares the final KeySet
+- [x] **KEY-07** [P1] Create objections from `payment.objection-fee.settled.v1` (idempotent per line id); late-paid objections auto-rejected with refund trigger
+- [x] **KEY-08** [P1] Expert review view: objections **grouped per question** with counts and claimed answers
+- [x] **KEY-09** [P1] Decision per question: uphold with new accepted set / drop / reject → objection outcome by D-12 → `answerkey.objection.decided.v1` per objection
+- [x] **KEY-10** [P1] Candidate APIs: view own objections and status, view published keys
+- [x] **KEY-11** [P1] Test (SC-09): 12,000 paid objections, upheld ones refunded exactly once, rejected ones not at all
+- [x] **KEY-12** [P0] Test (SC-10, key side): revision changes 3 answers and drops 1; diff manifest exact
+- [x] **KEY-13** [P2] Governance for post-final key corrections (chairman approval)
+- [x] **KEY-14** [P1] `/internal/invariants`: published KeySets immutable (hash recomputation equals stored hash)
 
 ## 18. `parikshahub_scoring_svc` — scoring and rescoring (SCR)
 
