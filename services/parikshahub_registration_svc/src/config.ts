@@ -10,7 +10,10 @@ const EnvSchema = z.object({
   S3_ENDPOINT: z.string().url().optional(),
   S3_REGION: z.string().default('ap-south-1'),
   S3_ACCESS_KEY: z.string().optional(),
-  S3_SECRET_KEY: z.string().optional()
+  S3_SECRET_KEY: z.string().optional(),
+  FIELD_ENCRYPTION_KEY: z.string().min(16).default('dev_reg_field_enc_key_32bytes_min'),
+  PII_HMAC_SECRET: z.string().min(16).default('dev_reg_pii_hmac_secret_change_prod'),
+  OUTBOX_POLL_MS: z.coerce.number().int().min(50).max(5000).default(250)
 });
 
 export type RegistrationConfig = z.infer<typeof EnvSchema>;

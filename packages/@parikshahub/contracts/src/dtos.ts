@@ -55,6 +55,43 @@ export const CreateApplicationDto = z.object({
   waiverClaimed: z.boolean().default(false)
 });
 
+export const UpdateApplicationPreferencesDto = z.object({
+  districtPreferences: z
+    .tuple([z.string().min(1), z.string().min(1), z.string().min(1)])
+    .refine((d) => new Set(d).size === 3, {
+      message: 'Three district preferences must be distinct'
+    })
+    .optional(),
+  postPreferences: z.array(z.string().min(1)).min(1).max(20).optional(),
+  needsGroundFloor: z.boolean().optional(),
+  needsScribe: z.boolean().optional()
+});
+
+export const DocumentPresignDto = z.object({
+  kind: z.enum(['WAIVER_PROOF', 'ACCESSIBILITY_EVIDENCE']),
+  contentType: z.enum(['application/pdf', 'image/jpeg', 'image/png']),
+  sha256: z.string().length(64),
+  sizeBytes: z.number().int().positive()
+});
+
+export const DocumentCommitDto = z.object({
+  kind: z.enum(['WAIVER_PROOF', 'ACCESSIBILITY_EVIDENCE']),
+  objectKey: z.string().min(1),
+  sha256: z.string().length(64),
+  contentType: z.enum(['application/pdf', 'image/jpeg', 'image/png']),
+  sizeBytes: z.number().int().positive()
+});
+
+export const ReviewDecisionDto = z.object({
+  approved: z.boolean(),
+  reason: z.string().max(500).optional()
+});
+
+export const DuplicateResolveDto = z.object({
+  status: z.enum(['CONFIRMED_DUPLICATE', 'DISMISSED']),
+  note: z.string().max(500).optional()
+});
+
 export const CreateFeePaymentDto = z.object({
   applicationId: UuidSchema
 });

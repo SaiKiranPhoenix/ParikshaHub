@@ -58,6 +58,29 @@ export const RegistrationWaiverDecidedV1 = z.object({
   decidedAt: IsoDateTimeSchema
 });
 
+export const RegistrationApplicationUpdatedV1 = z.object({
+  applicationId: UuidSchema,
+  applicantId: UuidSchema,
+  examCycleId: UuidSchema,
+  districtPreferences: z.tuple([z.string().min(1), z.string().min(1), z.string().min(1)]),
+  postPreferences: z.array(z.string().min(1)).min(1),
+  needsGroundFloor: z.boolean(),
+  needsScribe: z.boolean(),
+  version: z.number().int().positive(),
+  updatedAt: IsoDateTimeSchema
+});
+
+export const RegistrationAccessibilityDecidedV1 = z.object({
+  applicationId: UuidSchema,
+  applicantId: UuidSchema,
+  examCycleId: UuidSchema,
+  approved: z.boolean(),
+  needsGroundFloor: z.boolean(),
+  needsScribe: z.boolean(),
+  reason: z.string().optional(),
+  decidedAt: IsoDateTimeSchema
+});
+
 export const PaymentFeeSettledV1 = z.object({
   paymentAttemptId: UuidSchema,
   applicationId: UuidSchema,
@@ -526,7 +549,9 @@ export const ControlExamConfigPublishedV1 = z.object({
 export const EVENT_SCHEMAS = {
   'registration.application.submitted.v1': RegistrationApplicationSubmittedV1,
   'registration.application.photo-updated.v1': RegistrationPhotoUpdatedV1,
+  'registration.application.updated.v1': RegistrationApplicationUpdatedV1,
   'registration.waiver.decided.v1': RegistrationWaiverDecidedV1,
+  'registration.accessibility.decided.v1': RegistrationAccessibilityDecidedV1,
   'payment.fee.settled.v1': PaymentFeeSettledV1,
   'payment.fee.refunded.v1': PaymentFeeRefundedV1,
   'payment.objection-fee.settled.v1': PaymentObjectionFeeSettledV1,

@@ -194,6 +194,14 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     roles: ['sysops', 'admin']
   },
   {
+    prefix: '/api/staff/registration',
+    stripPrefix: '/api/staff/registration',
+    upstream: 'registration',
+    authMode: 'JWT',
+    rateLimitClass: 'AUTH_USER',
+    roles: ['controller', 'reviewer', 'admin']
+  },
+  {
     prefix: '/api/staff/allocation',
     stripPrefix: '/api/staff/allocation',
     upstream: 'allocation',

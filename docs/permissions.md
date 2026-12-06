@@ -25,6 +25,7 @@
 | `/api/dept` | `DEPT_KEY` | `department` | `DEPT` | `department`, `admin` |
 | `/api/staff/identity` | `JWT` | `identity` | `AUTH_USER` | `sysops`, `admin` |
 | `/api/staff/control` | `JWT` | `control` | `AUTH_USER` | `sysops`, `admin` |
+| `/api/staff/registration` | `JWT` | `registration` | `AUTH_USER` | `controller`, `reviewer`, `admin` |
 | `/api/staff/allocation` | `JWT` | `allocation` | `AUTH_USER` | `controller`, `admin` |
 | `/api/staff/admitcards` | `JWT` | `admitcard` | `AUTH_USER` | `controller`, `admin` |
 | `/api/staff/finance` | `JWT` | `payments` | `AUTH_USER` | `finance`, `admin` |
@@ -61,6 +62,7 @@
 | `/api/dept` | — | — | — | — | — | — | ✅ | — | — | — | ✅ | — |
 | `/api/staff/identity` | — | — | — | — | — | — | — | — | — | ✅ | ✅ | — |
 | `/api/staff/control` | — | — | — | — | — | — | — | — | — | ✅ | ✅ | — |
+| `/api/staff/registration` | — | ✅ | — | — | — | ✅ | — | — | — | — | ✅ | — |
 | `/api/staff/allocation` | — | ✅ | — | — | — | — | — | — | — | — | ✅ | — |
 | `/api/staff/admitcards` | — | ✅ | — | — | — | — | — | — | — | — | ✅ | — |
 | `/api/staff/finance` | — | — | ✅ | — | — | — | — | — | — | — | ✅ | — |

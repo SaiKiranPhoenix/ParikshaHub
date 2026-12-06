@@ -795,6 +795,20 @@
     {
       "source": "parikshahub.events",
       "vhost": "/",
+      "destination": "registration.events",
+      "destination_type": "queue",
+      "routing_key": "allocation.run.completed.*"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
+      "destination": "registration.events",
+      "destination_type": "queue",
+      "routing_key": "control.exam-config.published.*"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
       "destination": "payments.events",
       "destination_type": "queue",
       "routing_key": "answerkey.objection.decided.*"
