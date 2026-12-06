@@ -207,6 +207,35 @@ export class PaymentSimulator {
     return rec;
   }
 
+  queryRefund(refundReference: string): SimRefund {
+    const rec = this.refunds.get(refundReference);
+    if (!rec) {
+      throw new HttpProblemError({ status: 404, title: 'Refund Not Found' });
+    }
+    this.requestLog.push({
+      op: 'queryRefund',
+      ref: refundReference,
+      at: this.options.clock.nowIso(),
+      timedOut: false
+    });
+    return rec;
+  }
+
+  getSettlementReport(datePrefix?: string): {
+    generatedAt: string;
+    settlements: SimOrder[];
+    refunds: SimRefund[];
+  } {
+    const filterDate = (iso: string) => (!datePrefix ? true : iso.startsWith(datePrefix));
+    return {
+      generatedAt: this.options.clock.nowIso(),
+      settlements: Array.from(this.orders.values()).filter(
+        (o) => o.authoritativeStatus === 'SUCCESS' && filterDate(o.createdAt)
+      ),
+      refunds: Array.from(this.refunds.values()).filter((r) => filterDate(r.createdAt))
+    };
+  }
+
   getRequestsSummary() {
     const chargesByOrder: Record<string, number> = {};
     for (const [k, o] of this.orders.entries()) {

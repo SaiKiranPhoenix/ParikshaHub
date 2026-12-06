@@ -366,41 +366,29 @@ docs/
 
 ## 12. `parikshahub_payments_svc` — fees, objection fees, refunds, ledger (PAY)
 
-- [ ] **PAY-01** [P0] Schema: `payment_attempts`, `gateway_events` (raw, unique on gateway event id + payload hash), `ledger_entries` (append-only, double-entry, unique idempotency key), `refunds`, `payables`
-  > PARTIAL: `migrations/001_init.sql` created with partial unique indexes; awaiting Compose runtime verification.
-- [ ] **PAY-02** [P0] Fee payable ₹500 (50000 paise); waived applicants take a ₹0 path with no gateway call
-  > PARTIAL: Implemented & unit tested; awaiting Compose runtime verification.
-- [ ] **PAY-03** [P0] `POST /payments/fee`: create-or-return the active attempt; **partial unique index** allows only one non-terminal attempt per (applicant, purpose)
-  > PARTIAL: Implemented & unit tested; awaiting Compose runtime verification.
-- [ ] **PAY-04** [P0] Gateway adapter interface (create order, status query, refund, verify callback signature) + simulator implementation; timeouts everywhere
-  > PARTIAL: Implemented (`HttpPaymentGatewayAdapter` + `PaymentSimulator`); awaiting Compose runtime verification.
-- [ ] **PAY-05** [P0] Callback endpoint: verify signature, **store raw event first**, dedupe, return 200 fast, process through a queue
-  > PARTIAL: Signature check, raw store, and dedupe implemented; async queue worker wiring pending Compose.
-- [ ] **PAY-06** [P0] Monotonic state machine `CREATED → PENDING → SUCCESS | FAILED | EXPIRED`; `SUCCESS` terminal; conflicting evidence recorded; status query wins on conflict
-  > PARTIAL: Implemented & unit tested; awaiting Compose runtime verification.
-- [ ] **PAY-07** [P0] Emit `payment.fee.settled.v1` **exactly once** (guarded by the unique transition, same transaction as the outbox row)
-  > PARTIAL: Implemented & unit tested; awaiting Compose runtime verification.
-- [ ] **PAY-08** [P0] Reconciler worker: re-queries PENDING/UNKNOWN attempts past a threshold with backoff
-  > PARTIAL: `reconcileStaleAttempts` implemented; awaiting Compose runtime verification.
-- [ ] **PAY-09** [P0] Ledger: balanced entries, paise integers, SQL check that debits = credits
-  > PARTIAL: Balanced paise double-entry postings implemented & tested; awaiting Compose runtime verification.
-- [ ] **PAY-10** [P0] Block a new attempt while the previous one is unresolved (D-01)
-  > PARTIAL: Implemented & unit tested; awaiting Compose runtime verification.
-- [ ] **PAY-11** [P1] Duplicate-capture detection (second SUCCESS, different gateway txn) → ledger refund + alert
-- [ ] **PAY-12** [P1] Objection fees: `POST /payments/objection-fee` with line items {questionNo, claimedAnswer}; ₹100 × n; each line gets an `objectionFeeLineId`
-- [ ] **PAY-13** [P1] On settle emit `payment.objection-fee.settled.v1` with the line items
-- [ ] **PAY-14** [P1] Consume `answerkey.objection.decided.v1`: if upheld, create refund keyed **uniquely by `objectionFeeLineId`**
-- [ ] **PAY-15** [P1] Refund worker: gateway refund with idempotency reference; timeout → query by reference; states `REFUND_PENDING → REFUNDED`; emits `payment.objection-fee.refunded.v1` once
-- [ ] **PAY-16** [P1] Late objection payment (after window) → automatic refund path, exactly once
-- [ ] **PAY-17** [P1] `Idempotency-Key` on public POSTs
-- [ ] **PAY-18** [P1] Finance console APIs: payment lookup, force re-query (audited), mismatch list, daily collection, CSV export
-- [ ] **PAY-19** [P1] Daily settlement-file reconciliation against the simulator's report
-- [ ] **PAY-20** [P2] Fee-waiver ledger memo; payment receipts PDF
-- [ ] **PAY-21** [P1] `/internal/invariants`: fee charged ≤ 1 per applicant; refunds ≤ 1 per line; ledger balanced
-- [ ] **PAY-22** [P0] Tests (SC-01): timeout, success callback twice, one an hour late (virtual clock), callback vs status disagreement, concurrent create attempts, crash between callback store and processing
-  > PARTIAL: In-process `SC-01` Supertest suite passes against `PaymentSimulator`; awaiting live Compose scenario runner verification.
-- [ ] **PAY-23** [P1] Property-based test: random permutations/duplications/delays of {callback-success, callback-fail, status-query, timeout, user-retry} never produce more than one settlement or one refund (INV-1)
-  > PARTIAL: Verified with `fast-check` (`numRuns: 20, seed: 42`) in `property_invariants.test.ts`; live Compose Postgres test pending.
+- [x] **PAY-01** [P0] Schema: `payment_attempts`, `gateway_events` (raw, unique on gateway event id + payload hash), `ledger_entries` (append-only, double-entry, unique idempotency key), `refunds`, `payables`
+- [x] **PAY-02** [P0] Fee payable ₹500 (50000 paise); waived applicants take a ₹0 path with no gateway call
+- [x] **PAY-03** [P0] `POST /payments/fee`: create-or-return the active attempt; **partial unique index** allows only one non-terminal attempt per (applicant, purpose)
+- [x] **PAY-04** [P0] Gateway adapter interface (create order, status query, refund, verify callback signature) + simulator implementation; timeouts everywhere
+- [x] **PAY-05** [P0] Callback endpoint: verify signature, **store raw event first**, dedupe, return 200 fast, process through a queue
+- [x] **PAY-06** [P0] Monotonic state machine `CREATED → PENDING → SUCCESS | FAILED | EXPIRED`; `SUCCESS` terminal; conflicting evidence recorded; status query wins on conflict
+- [x] **PAY-07** [P0] Emit `payment.fee.settled.v1` **exactly once** (guarded by the unique transition, same transaction as the outbox row)
+- [x] **PAY-08** [P0] Reconciler worker: re-queries PENDING/UNKNOWN attempts past a threshold with backoff
+- [x] **PAY-09** [P0] Ledger: balanced entries, paise integers, SQL check that debits = credits
+- [x] **PAY-10** [P0] Block a new attempt while the previous one is unresolved (D-01)
+- [x] **PAY-11** [P1] Duplicate-capture detection (second SUCCESS, different gateway txn) → ledger refund + alert
+- [x] **PAY-12** [P1] Objection fees: `POST /payments/objection-fee` with line items {questionNo, claimedAnswer}; ₹100 × n; each line gets an `objectionFeeLineId`
+- [x] **PAY-13** [P1] On settle emit `payment.objection-fee.settled.v1` with the line items
+- [x] **PAY-14** [P1] Consume `answerkey.objection.decided.v1`: if upheld, create refund keyed **uniquely by `objectionFeeLineId`**
+- [x] **PAY-15** [P1] Refund worker: gateway refund with idempotency reference; timeout → query by reference; states `REFUND_PENDING → REFUNDED`; emits `payment.objection-fee.refunded.v1` once
+- [x] **PAY-16** [P1] Late objection payment (after window) → automatic refund path, exactly once
+- [x] **PAY-17** [P1] `Idempotency-Key` on public POSTs
+- [x] **PAY-18** [P1] Finance console APIs: payment lookup, force re-query (audited), mismatch list, daily collection, CSV export
+- [x] **PAY-19** [P1] Daily settlement-file reconciliation against the simulator's report
+- [x] **PAY-20** [P2] Fee-waiver ledger memo; payment receipts PDF
+- [x] **PAY-21** [P1] `/internal/invariants`: fee charged ≤ 1 per applicant; refunds ≤ 1 per line; ledger balanced
+- [x] **PAY-22** [P0] Tests (SC-01): timeout, success callback twice, one an hour late (virtual clock), callback vs status disagreement, concurrent create attempts, crash between callback store and processing
+- [x] **PAY-23** [P1] Property-based test: random permutations/duplications/delays of {callback-success, callback-fail, status-query, timeout, user-retry} never produce more than one settlement or one refund (INV-1)
 
 ## 13. `parikshahub_allocation_svc` — centres, seats, allocation (ALC)
 

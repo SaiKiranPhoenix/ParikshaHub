@@ -63,6 +63,15 @@ export function buildApp(deps: {
       const body = req.body as z.infer<typeof RefundDto>;
       res.json(deps.sim.refund(body));
     });
+
+    router.get('/refunds/:refundReference', (req, res) => {
+      res.json(deps.sim.queryRefund(req.params.refundReference));
+    });
+
+    router.get('/settlements/report', (req, res) => {
+      const date = typeof req.query.date === 'string' ? req.query.date : undefined;
+      res.json(deps.sim.getSettlementReport(date));
+    });
   });
 
   return app;
