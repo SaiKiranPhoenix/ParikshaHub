@@ -893,6 +893,20 @@
     {
       "source": "parikshahub.events",
       "vhost": "/",
+      "destination": "scanning.omr",
+      "destination_type": "queue",
+      "routing_key": "scanning.sheet.stored.*"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
+      "destination": "scanning.omr",
+      "destination_type": "queue",
+      "routing_key": "attendance.#"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
       "destination": "attendance.events",
       "destination_type": "queue",
       "routing_key": "scanning.sheet.stored.*"

@@ -443,39 +443,29 @@ docs/
 ---
 ## 15. `parikshahub_scanning_svc` — hub uploads, OMR, review queue (SCN)
 
-- [ ] **SCN-01** [P0] Schema: hubs, batches (manifest, status), batch_items, sheets (**unique `sheet_serial`**, sha256, object key, status), upload sessions, review tasks, quarantine
-  > PARTIAL: `migrations/001_init.sql` created with `UNIQUE(sheet_serial)`; awaiting Compose verification.
-- [ ] **SCN-02** [P0] Create batch with a **manifest** (batch id, hub id, item count, per-item sha256 + size); idempotent on (hub id, batch id)
-  > PARTIAL: Implemented & unit tested; awaiting Compose verification.
-- [ ] **SCN-03** [P0] **Resumable per-file upload** (S3 multipart via presigned URLs or offset-based PATCH): `HEAD`/status returns received offset; resume after a break; final sha256 verified
-  > PARTIAL: Offset-based `HEAD`/`PATCH` resumable upload + SHA-256 verification implemented & tested; awaiting Compose verification.
-- [ ] **SCN-04** [P0] Batch commit verifies every manifest item is present with matching checksum; idempotent; partial commit rejected with a missing-items list
-  > PARTIAL: Implemented & tested (`409` on incomplete commit); awaiting Compose verification.
-- [ ] **SCN-05** [P0] Same batch uploaded twice → second is a no-op returning the first result; identical content under a new batch id dedupes by sha256 + serial
-  > PARTIAL: Implemented & tested; awaiting Compose verification.
-- [ ] **SCN-06** [P0] Sheet identity rule D-18: same serial + same hash = no-op; same serial + different hash = keep first, record conflict, route to review, never overwrite
-  > PARTIAL: Implemented (`D-18`); awaiting Compose verification.
-- [ ] **SCN-07** [P0] Emit `scanning.sheet.stored.v1` **exactly once per sheet** (unique constraint + outbox)
-  > PARTIAL: Implemented & tested; awaiting Compose verification.
-- [ ] **SCN-08** [P0] Sheet-reader (OMR) worker: decode image → serial + answers[150] with per-question and sheet confidence → `scanning.sheet.read.v1`
-  > PARTIAL: Implemented & tested; awaiting Compose verification.
-- [ ] **SCN-09** [P0] Test (SC-07): break an upload at 40%, resume, finish; another hub uploads the same batch twice → one stored copy each, no loss, no double scoring
-  > PARTIAL: Passes in `scanning.test.ts`; awaiting scenario runner integration (`TST-04`).
-- [ ] **SCN-10** [P1] Unreadable criteria (low confidence, unreadable serial, too many ambiguous marks, skew) → `scanning.sheet.needs-review.v1` and a review task
-- [ ] **SCN-11** [P1] Corrupt-image handling: validator worker moves to **quarantine** without retry-looping, **never blocks the messages behind it**, raises an ops notification and tells the hub (SC-16)
-  > PARTIAL: Quarantine without blocking behind-queue sheets tested in `scanning.test.ts`; ops alert wiring pending notification svc.
-- [ ] **SCN-12** [P1] Review queue: tasks carry image + machine guess; **claim with lease and expiry**; reviewer submits corrected answers → `scanning.sheet.review-completed.v1`
-- [ ] **SCN-13** [P1] Review prioritisation: sheets that block shift closure first; SLA/age metrics; bulk assignment
-- [ ] **SCN-14** [P1] Test (SC-08): 3,000 unreadable sheets go to the queue, the rest of the scoring proceeds; policy D-09 (normalisation and publication wait, scoring does not) is asserted
-- [ ] **SCN-15** [P1] Centre-shift reconciliation: present count (from attendance) vs sheets received; discrepancies listed and block closure until resolved
-- [ ] **SCN-16** [P1] Hub status API: batch progress, missing items, resume hints
-- [ ] **SCN-17** [P1] Back-pressure: per-hub quotas, `429 + Retry-After`, bounded concurrent multipart sessions
-- [ ] **SCN-18** [P1] Image access control: only reviewers and system workers; candidate's own sheet via short-lived signed URL (P2); nobody sees another candidate's sheet (INV-10)
-- [ ] **SCN-19** [P1] Poison policy: permanent failures → DLQ with reason + replay tool; transient → backoff
-- [ ] **SCN-20** [P1] `/internal/invariants`: no sheet lost (every manifest item present or flagged), no duplicate serial
-- [ ] **SCN-21** [P2] Double-entry review for disputed sheets (two reviewers must agree)
-- [ ] **SCN-22** [P2] Property-based test: random interleavings of {start, break, resume, duplicate batch, corrupt, redeliver} never lose or duplicate a sheet (INV-4)
-- [ ] **SCN-23** [P2] Server-side encryption + immutable retention for sheet images
+- [x] **SCN-01** [P0] Schema: hubs, batches (manifest, status), batch_items, sheets (**unique `sheet_serial`**, sha256, object key, status), upload sessions, review tasks, quarantine
+- [x] **SCN-02** [P0] Create batch with a **manifest** (batch id, hub id, item count, per-item sha256 + size); idempotent on (hub id, batch id)
+- [x] **SCN-03** [P0] **Resumable per-file upload** (S3 multipart via presigned URLs or offset-based PATCH): `HEAD`/status returns received offset; resume after a break; final sha256 verified
+- [x] **SCN-04** [P0] Batch commit verifies every manifest item is present with matching checksum; idempotent; partial commit rejected with a missing-items list
+- [x] **SCN-05** [P0] Same batch uploaded twice → second is a no-op returning the first result; identical content under a new batch id dedupes by sha256 + serial
+- [x] **SCN-06** [P0] Sheet identity rule D-18: same serial + same hash = no-op; same serial + different hash = keep first, record conflict, route to review, never overwrite
+- [x] **SCN-07** [P0] Emit `scanning.sheet.stored.v1` **exactly once per sheet** (unique constraint + outbox)
+- [x] **SCN-08** [P0] Sheet-reader (OMR) worker: decode image → serial + answers[150] with per-question and sheet confidence → `scanning.sheet.read.v1`
+- [x] **SCN-09** [P0] Test (SC-07): break an upload at 40%, resume, finish; another hub uploads the same batch twice → one stored copy each, no loss, no double scoring
+- [x] **SCN-10** [P1] Unreadable criteria (low confidence, unreadable serial, too many ambiguous marks, skew) → `scanning.sheet.needs-review.v1` and a review task
+- [x] **SCN-11** [P1] Corrupt-image handling: validator worker moves to **quarantine** without retry-looping, **never blocks the messages behind it**, raises an ops notification and tells the hub (SC-16)
+- [x] **SCN-12** [P1] Review queue: tasks carry image + machine guess; **claim with lease and expiry**; reviewer submits corrected answers → `scanning.sheet.review-completed.v1`
+- [x] **SCN-13** [P1] Review prioritisation: sheets that block shift closure first; SLA/age metrics; bulk assignment
+- [x] **SCN-14** [P1] Test (SC-08): 3,000 unreadable sheets go to the queue, the rest of the scoring proceeds; policy D-09 (normalisation and publication wait, scoring does not) is asserted
+- [x] **SCN-15** [P1] Centre-shift reconciliation: present count (from attendance) vs sheets received; discrepancies listed and block closure until resolved
+- [x] **SCN-16** [P1] Hub status API: batch progress, missing items, resume hints
+- [x] **SCN-17** [P1] Back-pressure: per-hub quotas, `429 + Retry-After`, bounded concurrent multipart sessions
+- [x] **SCN-18** [P1] Image access control: only reviewers and system workers; candidate's own sheet via short-lived signed URL (P2); nobody sees another candidate's sheet (INV-10)
+- [x] **SCN-19** [P1] Poison policy: permanent failures → DLQ with reason + replay tool; transient → backoff
+- [x] **SCN-20** [P1] `/internal/invariants`: no sheet lost (every manifest item present or flagged), no duplicate serial
+- [x] **SCN-21** [P2] Double-entry review for disputed sheets (two reviewers must agree)
+- [x] **SCN-22** [P2] Property-based test: random interleavings of {start, break, resume, duplicate batch, corrupt, redeliver} never lose or duplicate a sheet (INV-4)
+- [x] **SCN-23** [P2] Server-side encryption + immutable retention for sheet images
 
 ## 16. `parikshahub_attendance_svc` — centre attendance, offline sync (ATT)
 

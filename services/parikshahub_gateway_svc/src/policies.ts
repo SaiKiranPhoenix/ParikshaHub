@@ -145,6 +145,14 @@ export const ROUTE_POLICIES: readonly RoutePolicy[] = [
     rateLimitClass: 'AUTH_USER',
     roles: ['candidate']
   },
+  {
+    prefix: '/api/candidate/sheets',
+    stripPrefix: '/api/candidate',
+    upstream: 'scanning',
+    authMode: 'JWT',
+    rateLimitClass: 'AUTH_USER',
+    roles: ['candidate']
+  },
 
   // Authenticated session logout-all across any role (ID-10)
   {
