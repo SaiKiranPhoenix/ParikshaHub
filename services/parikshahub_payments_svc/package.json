@@ -16,6 +16,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@parikshahub/authz": "workspace:*",
     "@parikshahub/clock": "workspace:*",
     "@parikshahub/config": "workspace:*",
     "@parikshahub/contracts": "workspace:*",
@@ -28,15 +29,20 @@
     "@parikshahub/inbox": "workspace:*",
     "@parikshahub/money": "workspace:*",
     "@parikshahub/outbox": "workspace:*",
+    "@parikshahub/queue": "workspace:*",
     "@parikshahub/telemetry": "workspace:*",
+    "amqplib": "^0.10.7",
     "express": "^5.1.0",
+    "pdfkit": "^0.16.0",
     "pg": "^8.14.1",
     "zod": "^3.24.2"
   },
   "devDependencies": {
     "@parikshahub/parikshahub_sim_payment_svc": "workspace:*",
     "@parikshahub/testkit": "workspace:*",
+    "@types/amqplib": "^0.10.6",
     "@types/express": "^5.0.1",
+    "@types/pdfkit": "^0.13.7",
     "@types/pg": "^8.11.11",
     "supertest": "^7.1.0",
     "vitest": "^3.1.1"

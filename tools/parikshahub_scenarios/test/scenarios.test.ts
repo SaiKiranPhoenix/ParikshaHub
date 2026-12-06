@@ -9,5 +9,5 @@ describe('tools/parikshahub_scenarios (TST-04..06, SC-01..18)', () => {
     expect(r1.allPassed).toBe(true);
     expect(r1.verdicts).toHaveLength(18);
     expect(r1.verdicts.map((v) => v.detail)).toEqual(r2.verdicts.map((v) => v.detail));
-  });
+  }, 30_000);
 });

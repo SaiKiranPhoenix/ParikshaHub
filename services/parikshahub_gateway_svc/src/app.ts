@@ -610,6 +610,12 @@ async function proxyRequest(
     ...(req.header('idempotency-key')
       ? { 'idempotency-key': req.header('idempotency-key') as string }
       : {}),
+    ...(req.header('x-gateway-signature')
+      ? { 'x-gateway-signature': req.header('x-gateway-signature') as string }
+      : {}),
+    ...(req.header('x-exam-cycle-id')
+      ? { 'x-exam-cycle-id': req.header('x-exam-cycle-id') as string }
+      : {}),
     ...(req.header('accept') ? { accept: req.header('accept') as string } : {}),
     ...(req.header('content-type') ? { 'content-type': req.header('content-type') as string } : {}),
     ...opts.extraHeaders

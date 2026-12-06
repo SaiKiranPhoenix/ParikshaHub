@@ -18,6 +18,28 @@ export interface GatewayRefundResult {
   status: 'REFUNDED';
 }
 
+export interface GatewaySettlementOrderItem {
+  merchantOrderId: string;
+  gatewayOrderId: string;
+  gatewayTxnId: string;
+  amountPaise: number;
+  authoritativeStatus: 'PENDING' | 'SUCCESS' | 'FAILED';
+  createdAt: string;
+}
+
+export interface GatewaySettlementReport {
+  generatedAt: string;
+  settlements: GatewaySettlementOrderItem[];
+  refunds: Array<{
+    refundReference: string;
+    gatewayRefundId: string;
+    gatewayTxnId: string;
+    amountPaise: number;
+    status: 'REFUNDED';
+    createdAt: string;
+  }>;
+}
+
 export interface PaymentGatewayAdapter {
   createOrder(params: { merchantOrderId: string; amountPaise: number }): Promise<GatewayOrderResult>;
   queryStatus(merchantOrderId: string): Promise<GatewayStatusResult>;
@@ -26,6 +48,8 @@ export interface PaymentGatewayAdapter {
     gatewayTxnId: string;
     amountPaise: number;
   }): Promise<GatewayRefundResult>;
+  queryRefund?(refundReference: string): Promise<GatewayRefundResult>;
+  fetchSettlementReport?(datePrefix?: string): Promise<GatewaySettlementReport>;
   verifyCallbackSignature(rawBody: string, signatureHex: string): boolean;
 }
 
@@ -79,6 +103,28 @@ export class HttpPaymentGatewayAdapter implements PaymentGatewayAdapter {
       throw new Error(`Gateway refund failed with status ${String(res.status)}`);
     }
     return (await res.json()) as GatewayRefundResult;
+  }
+
+  async queryRefund(refundReference: string): Promise<GatewayRefundResult> {
+    const res = await this.fetchImpl(
+      `${this.baseUrl.replace(/\/$/, '')}/refunds/${encodeURIComponent(refundReference)}`,
+      { signal: AbortSignal.timeout(this.timeoutMs) }
+    );
+    if (!res.ok) {
+      throw new Error(`Gateway queryRefund failed with status ${String(res.status)}`);
+    }
+    return (await res.json()) as GatewayRefundResult;
+  }
+
+  async fetchSettlementReport(datePrefix?: string): Promise<GatewaySettlementReport> {
+    const qs = datePrefix ? `?date=${encodeURIComponent(datePrefix)}` : '';
+    const res = await this.fetchImpl(`${this.baseUrl.replace(/\/$/, '')}/settlements/report${qs}`, {
+      signal: AbortSignal.timeout(this.timeoutMs)
+    });
+    if (!res.ok) {
+      throw new Error(`Gateway fetchSettlementReport failed with status ${String(res.status)}`);
+    }
+    return (await res.json()) as GatewaySettlementReport;
   }
 
   verifyCallbackSignature(rawBody: string, signatureHex: string): boolean {
