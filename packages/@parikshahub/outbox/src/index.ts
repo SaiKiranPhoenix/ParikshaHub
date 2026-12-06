@@ -116,7 +116,9 @@ export class PgOutboxBatchRunner implements OutboxBatchRunner {
         payload: Record<string, unknown>;
         attempts: number;
       }>(
-        `SELECT o.seq, o.id, o.type, o.version, o.occurred_at::text, o.producer,
+        `SELECT o.seq, o.id, o.type, o.version,
+                to_char(o.occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS occurred_at,
+                o.producer,
                 o.aggregate_id, o.aggregate_version, o.correlation_id, o.causation_id,
                 o.traceparent, o.payload, o.attempts
          FROM outbox_events o
