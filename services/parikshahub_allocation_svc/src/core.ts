@@ -37,6 +37,7 @@ export interface SeatAssignmentOutput {
   shiftId: ShiftId;
   seatNo: string;
   seatClass: SeatClass;
+  scribeSlot?: string | null;
   overflow: boolean;
   preferenceMatched: 1 | 2 | 3 | 0; // 0 = overflow
 }
@@ -81,10 +82,17 @@ interface BucketState {
 
 export function computeInputFingerprint(
   sortedApplicants: readonly AllocationApplicantInput[],
-  sortedCapacities: readonly CentreShiftCapacityInput[]
+  sortedCapacities: readonly CentreShiftCapacityInput[],
+  districtDistanceOrder?: ReadonlyMap<string, readonly string[]>
 ): string {
   const hash = createHash('sha256');
   hash.update(ALLOCATION_ALGO_VERSION);
+  if (districtDistanceOrder && districtDistanceOrder.size > 0) {
+    const keys = Array.from(districtDistanceOrder.keys()).sort();
+    for (const k of keys) {
+      hash.update(`|D:${k}:${(districtDistanceOrder.get(k) ?? []).join(',')}`);
+    }
+  }
   for (const c of sortedCapacities) {
     hash.update(
       `|C:${c.centreId}:${c.shiftId}:${String(c.totalSeats)}:${String(c.groundSeats)}:${String(c.scribeSlots)}:${c.cancelled ? '1' : '0'}`
@@ -270,7 +278,11 @@ export function allocateSeats(
   const { sortedCaps, byDistrictShift, cursors, districtShiftUsed, sortedDistricts } =
     buildBuckets(capacities);
 
-  const inputFingerprint = computeInputFingerprint(sortedApplicants, sortedCaps);
+  const inputFingerprint = computeInputFingerprint(
+    sortedApplicants,
+    sortedCaps,
+    districtDistanceOrder
+  );
   const assignments: SeatAssignmentOutput[] = [];
   const unallocated: UnallocatedOutput[] = [];
 
@@ -312,6 +324,8 @@ export function allocateSeats(
           shiftId: hit.bucket.shiftId,
           seatNo: hit.seatNo,
           seatClass: hit.seatClass,
+          scribeSlot:
+            hit.seatClass === 'SCRIBE_ADJACENT' ? `${hit.bucket.centreCode}:${hit.seatNo}` : null,
           overflow: false,
           preferenceMatched: prefNum
         });
@@ -340,6 +354,8 @@ export function allocateSeats(
           shiftId: hit.bucket.shiftId,
           seatNo: hit.seatNo,
           seatClass: hit.seatClass,
+          scribeSlot:
+            hit.seatClass === 'SCRIBE_ADJACENT' ? `${hit.bucket.centreCode}:${hit.seatNo}` : null,
           overflow: true,
           preferenceMatched: 0
         });
@@ -392,6 +408,57 @@ export function allocateSeats(
   };
 }
 
+function assignDisjointMovedSeats(
+  keptAssignments: readonly SeatAssignmentOutput[],
+  movedAssignments: readonly SeatAssignmentOutput[]
+): SeatAssignmentOutput[] {
+  const usedSeatNos = new Map<string, Set<string>>();
+  const maxOrdinal = new Map<string, number>();
+
+  for (const k of keptAssignments) {
+    const csKey = `${k.centreId}:${k.shiftId}`;
+    let set = usedSeatNos.get(csKey);
+    if (!set) {
+      set = new Set();
+      usedSeatNos.set(csKey, set);
+    }
+    set.add(k.seatNo);
+    const m = /(\d+)$/.exec(k.seatNo);
+    const ord = m ? Number(m[1]) : set.size;
+    if (ord > (maxOrdinal.get(csKey) ?? 0)) {
+      maxOrdinal.set(csKey, ord);
+    }
+  }
+
+  return movedAssignments.map((a) => {
+    const csKey = `${a.centreId}:${a.shiftId}`;
+    let set = usedSeatNos.get(csKey);
+    if (!set) {
+      set = new Set();
+      usedSeatNos.set(csKey, set);
+    }
+    if (!set.has(a.seatNo)) {
+      set.add(a.seatNo);
+      return a;
+    }
+    const tag =
+      a.seatClass === 'SCRIBE_ADJACENT' ? 'SC' : a.seatClass === 'GROUND_FLOOR' ? 'GF' : 'S';
+    let nextOrd = (maxOrdinal.get(csKey) ?? set.size) + 1;
+    let candidateSeat = `${a.shiftId}-${tag}${String(nextOrd).padStart(4, '0')}`;
+    while (set.has(candidateSeat)) {
+      nextOrd += 1;
+      candidateSeat = `${a.shiftId}-${tag}${String(nextOrd).padStart(4, '0')}`;
+    }
+    set.add(candidateSeat);
+    maxOrdinal.set(csKey, nextOrd);
+    return {
+      ...a,
+      seatNo: candidateSeat,
+      scribeSlot: a.seatClass === 'SCRIBE_ADJACENT' ? `${a.centreCode}:${candidateSeat}` : null
+    };
+  });
+}
+
 /**
  * D-06 / SC-03: Minimal relocation when a centre cancels.
  * Untouched candidates keep their exact seats; only candidates in cancelledCentreId are re-placed.
@@ -400,7 +467,8 @@ export function relocateCancelledCentre(
   existingAssignments: readonly SeatAssignmentOutput[],
   applicantsById: ReadonlyMap<string, AllocationApplicantInput>,
   capacities: readonly CentreShiftCapacityInput[],
-  cancelledCentreId: string
+  cancelledCentreId: string,
+  districtDistanceOrder?: ReadonlyMap<string, readonly string[]>
 ): {
   keptAssignments: SeatAssignmentOutput[];
   movedAssignments: SeatAssignmentOutput[];
@@ -447,10 +515,258 @@ export function relocateCancelledCentre(
       };
     });
 
-  const relocated = allocateSeats(displacedApplicants, remainingCapacities);
+  const relocated = allocateSeats(displacedApplicants, remainingCapacities, districtDistanceOrder);
+  const movedDisjoint = assignDisjointMovedSeats(keptAssignments, relocated.assignments);
   return {
     keptAssignments,
-    movedAssignments: relocated.assignments,
+    movedAssignments: movedDisjoint,
+    unallocated: relocated.unallocated,
+    releasedApplicantIds
+  };
+}
+
+export interface FairnessReport {
+  totalAssigned: number;
+  totalUnallocated: number;
+  preferenceShares: {
+    pref1Pct: number;
+    pref2Pct: number;
+    pref3Pct: number;
+    overflowPct: number;
+  };
+  perDistrict: Array<{
+    districtCode: string;
+    capacityTotal: number;
+    assignedTotal: number;
+    fillPct: number;
+    pref1AssignedHere: number;
+  }>;
+  unmetAccessibility: Array<{
+    applicantId: string;
+    needsGroundFloor: boolean;
+    needsScribe: boolean;
+    actualSeatClass: SeatClass | 'UNALLOCATED';
+  }>;
+}
+
+export function computeFairnessReport(
+  assignments: readonly SeatAssignmentOutput[],
+  applicantsById: ReadonlyMap<string, AllocationApplicantInput>,
+  unallocated: readonly UnallocatedOutput[],
+  capacities: readonly CentreShiftCapacityInput[]
+): FairnessReport {
+  let pref1 = 0;
+  let pref2 = 0;
+  let pref3 = 0;
+  let overflow = 0;
+  const distCap = new Map<string, number>();
+  const distAssigned = new Map<string, number>();
+  const distPref1 = new Map<string, number>();
+  const unmetAccessibility: FairnessReport['unmetAccessibility'] = [];
+
+  for (const c of capacities) {
+    if (c.cancelled) continue;
+    distCap.set(c.districtCode, (distCap.get(c.districtCode) ?? 0) + c.totalSeats);
+  }
+
+  for (const a of assignments) {
+    if (a.preferenceMatched === 1) pref1 += 1;
+    else if (a.preferenceMatched === 2) pref2 += 1;
+    else if (a.preferenceMatched === 3) pref3 += 1;
+    else overflow += 1;
+
+    distAssigned.set(a.districtCode, (distAssigned.get(a.districtCode) ?? 0) + 1);
+    if (a.preferenceMatched === 1) {
+      distPref1.set(a.districtCode, (distPref1.get(a.districtCode) ?? 0) + 1);
+    }
+
+    const app = applicantsById.get(a.applicantId);
+    if (app) {
+      if (app.needsScribe && a.seatClass !== 'SCRIBE_ADJACENT') {
+        unmetAccessibility.push({
+          applicantId: a.applicantId,
+          needsGroundFloor: app.needsGroundFloor,
+          needsScribe: app.needsScribe,
+          actualSeatClass: a.seatClass
+        });
+      } else if (
+        app.needsGroundFloor &&
+        a.seatClass !== 'GROUND_FLOOR' &&
+        a.seatClass !== 'SCRIBE_ADJACENT'
+      ) {
+        unmetAccessibility.push({
+          applicantId: a.applicantId,
+          needsGroundFloor: app.needsGroundFloor,
+          needsScribe: app.needsScribe,
+          actualSeatClass: a.seatClass
+        });
+      }
+    }
+  }
+
+  for (const u of unallocated) {
+    const app = applicantsById.get(u.applicantId);
+    if (app && (app.needsGroundFloor || app.needsScribe)) {
+      unmetAccessibility.push({
+        applicantId: u.applicantId,
+        needsGroundFloor: app.needsGroundFloor,
+        needsScribe: app.needsScribe,
+        actualSeatClass: 'UNALLOCATED'
+      });
+    }
+  }
+
+  const total = assignments.length;
+  const pct = (n: number) => (total === 0 ? 0 : Math.round((n / total) * 10_000) / 100);
+  const allDistricts = Array.from(new Set([...distCap.keys(), ...distAssigned.keys()])).sort();
+  const perDistrict = allDistricts.map((d) => {
+    const capTotal = distCap.get(d) ?? 0;
+    const assTotal = distAssigned.get(d) ?? 0;
+    return {
+      districtCode: d,
+      capacityTotal: capTotal,
+      assignedTotal: assTotal,
+      fillPct: capTotal === 0 ? 0 : Math.round((assTotal / capTotal) * 10_000) / 100,
+      pref1AssignedHere: distPref1.get(d) ?? 0
+    };
+  });
+
+  return {
+    totalAssigned: total,
+    totalUnallocated: unallocated.length,
+    preferenceShares: {
+      pref1Pct: pct(pref1),
+      pref2Pct: pct(pref2),
+      pref3Pct: pct(pref3),
+      overflowPct: pct(overflow)
+    },
+    perDistrict,
+    unmetAccessibility
+  };
+}
+
+export interface RunDiffResult {
+  runAId: string;
+  runBId: string;
+  unchangedCount: number;
+  moved: Array<{
+    applicantId: string;
+    from: { centreId: string; shiftId: ShiftId; seatNo: string };
+    to: { centreId: string; shiftId: ShiftId; seatNo: string };
+  }>;
+  added: SeatAssignmentOutput[];
+  removed: SeatAssignmentOutput[];
+}
+
+export function computeRunDiff(
+  runAId: string,
+  runAAssignments: readonly SeatAssignmentOutput[],
+  runBId: string,
+  runBAssignments: readonly SeatAssignmentOutput[]
+): RunDiffResult {
+  const mapA = new Map(runAAssignments.map((a) => [a.applicantId, a]));
+  const mapB = new Map(runBAssignments.map((b) => [b.applicantId, b]));
+  const moved: RunDiffResult['moved'] = [];
+  const added: SeatAssignmentOutput[] = [];
+  const removed: SeatAssignmentOutput[] = [];
+  let unchangedCount = 0;
+
+  for (const [id, b] of mapB.entries()) {
+    const a = mapA.get(id);
+    if (!a) {
+      added.push(b);
+    } else if (a.centreId !== b.centreId || a.shiftId !== b.shiftId || a.seatNo !== b.seatNo) {
+      moved.push({
+        applicantId: id,
+        from: { centreId: a.centreId, shiftId: a.shiftId, seatNo: a.seatNo },
+        to: { centreId: b.centreId, shiftId: b.shiftId, seatNo: b.seatNo }
+      });
+    } else {
+      unchangedCount += 1;
+    }
+  }
+  for (const [id, a] of mapA.entries()) {
+    if (!mapB.has(id)) {
+      removed.push(a);
+    }
+  }
+
+  return { runAId, runBId, unchangedCount, moved, added, removed };
+}
+
+export function reduceCentreShiftCapacity(
+  existingAssignments: readonly SeatAssignmentOutput[],
+  applicantsById: ReadonlyMap<string, AllocationApplicantInput>,
+  capacities: readonly CentreShiftCapacityInput[],
+  targetCentreId: string,
+  targetShiftId: ShiftId,
+  newTotalSeats: number,
+  districtDistanceOrder?: ReadonlyMap<string, readonly string[]>
+): {
+  keptAssignments: SeatAssignmentOutput[];
+  movedAssignments: SeatAssignmentOutput[];
+  unallocated: UnallocatedOutput[];
+  releasedApplicantIds: string[];
+} {
+  const inTarget = existingAssignments
+    .filter((a) => a.centreId === targetCentreId && a.shiftId === targetShiftId)
+    .sort((a, b) => {
+      const seqA = applicantsById.get(a.applicantId)?.submittedSeq ?? Number.MAX_SAFE_INTEGER;
+      const seqB = applicantsById.get(b.applicantId)?.submittedSeq ?? Number.MAX_SAFE_INTEGER;
+      if (seqA !== seqB) return seqA - seqB;
+      return a.applicantId < b.applicantId ? -1 : a.applicantId > b.applicantId ? 1 : 0;
+    });
+
+  const keepSet = new Set(inTarget.slice(0, Math.max(0, newTotalSeats)).map((a) => a.applicantId));
+  const keptAssignments: SeatAssignmentOutput[] = [];
+  const displacedApplicants: AllocationApplicantInput[] = [];
+  const releasedApplicantIds: string[] = [];
+  const occupiedByCentreShift = new Map<string, { std: number; gf: number; scr: number }>();
+
+  for (const a of existingAssignments) {
+    if (
+      a.centreId === targetCentreId &&
+      a.shiftId === targetShiftId &&
+      !keepSet.has(a.applicantId)
+    ) {
+      releasedApplicantIds.push(a.applicantId);
+      const app = applicantsById.get(a.applicantId);
+      if (app) displacedApplicants.push(app);
+    } else {
+      keptAssignments.push(a);
+      const key = `${a.centreId}:${a.shiftId}`;
+      const occ = occupiedByCentreShift.get(key) ?? { std: 0, gf: 0, scr: 0 };
+      if (a.seatClass === 'SCRIBE_ADJACENT') occ.scr += 1;
+      else if (a.seatClass === 'GROUND_FLOOR') occ.gf += 1;
+      else occ.std += 1;
+      occupiedByCentreShift.set(key, occ);
+    }
+  }
+
+  const remainingCapacities: CentreShiftCapacityInput[] = capacities
+    .filter((c) => !c.cancelled)
+    .map((c) => {
+      const effTotal =
+        c.centreId === targetCentreId && c.shiftId === targetShiftId ? newTotalSeats : c.totalSeats;
+      const occ = occupiedByCentreShift.get(`${c.centreId}:${c.shiftId}`) ?? {
+        std: 0,
+        gf: 0,
+        scr: 0
+      };
+      const usedTotal = occ.std + occ.gf + occ.scr;
+      return {
+        ...c,
+        totalSeats: Math.max(0, effTotal - usedTotal),
+        groundSeats: Math.max(0, c.groundSeats - occ.gf),
+        scribeSlots: Math.max(0, c.scribeSlots - occ.scr)
+      };
+    });
+
+  const relocated = allocateSeats(displacedApplicants, remainingCapacities, districtDistanceOrder);
+  const movedDisjoint = assignDisjointMovedSeats(keptAssignments, relocated.assignments);
+  return {
+    keptAssignments,
+    movedAssignments: movedDisjoint,
     unallocated: relocated.unallocated,
     releasedApplicantIds
   };

@@ -2,6 +2,8 @@ import PDFDocument from 'pdfkit';
 import QRCode from 'qrcode';
 import { signEd25519 } from '@parikshahub/crypto';
 
+export type AdmitCardLanguage = 'en' | 'bilingual';
+
 export interface RenderCardInput {
   cardId: string;
   applicantId: string;
@@ -12,6 +14,8 @@ export interface RenderCardInput {
   shiftId: string;
   seatNo: string;
   version: number;
+  templateVersion?: number;
+  language?: AdmitCardLanguage;
   kid: string;
   privateKeyPem: string;
   verifyBaseUrl?: string;
@@ -53,6 +57,9 @@ export async function renderAdmitCardPdf(
     errorCorrectionLevel: 'M'
   });
 
+  const templateVer = input.templateVersion ?? 1;
+  const language = input.language ?? 'en';
+
   const pdfBuffer = await new Promise<Buffer>((resolve, reject) => {
     const doc = new PDFDocument({ size: 'A4', margin: 40 });
     const chunks: Buffer[] = [];
@@ -63,7 +70,19 @@ export async function renderAdmitCardPdf(
     doc.on('error', reject);
 
     doc.fontSize(18).text('SAPTAGIRI STATE RECRUITMENT BOARD', { align: 'center' });
-    doc.fontSize(13).text('ADMIT CARD — OFFICIAL EXAMINATION HALL TICKET', { align: 'center' });
+    doc
+      .fontSize(13)
+      .text(
+        language === 'bilingual'
+          ? 'ADMIT CARD / PRAVESH PATRA — OFFICIAL HALL TICKET'
+          : 'ADMIT CARD — OFFICIAL EXAMINATION HALL TICKET',
+        { align: 'center' }
+      );
+    doc
+      .fontSize(9)
+      .text(`Template v${String(templateVer)} | Language: ${language.toUpperCase()}`, {
+        align: 'center'
+      });
     doc.moveDown();
 
     doc.fontSize(11);
@@ -75,12 +94,22 @@ export async function renderAdmitCardPdf(
     doc.text(`Seat Number: ${input.seatNo}`);
     doc.moveDown();
 
-    doc.image(qrPngBuffer, 400, 120, { width: 120 });
+    // Photo frame box placeholder + embedded QR
+    doc.rect(400, 100, 120, 40).stroke();
+    doc.fontSize(8).text('VERIFIED PHOTO', 420, 115);
+    doc.image(qrPngBuffer, 400, 150, { width: 120 });
 
-    doc.fontSize(10).text('Instructions:', 40, 260);
+    doc.fontSize(10).text('Instructions:', 40, 290);
     doc.text('1. Bring a valid original government photo ID along with this admit card.');
     doc.text('2. Electronic devices are strictly prohibited inside the examination hall.');
     doc.text('3. QR code verifies live validity; superseded or withdrawn cards are invalid.');
+
+    if (language === 'bilingual') {
+      doc.moveDown(0.5);
+      doc.fontSize(9).text('Nirdesh (Hindi/Regional):');
+      doc.text('1. Pariksha kendra par mool Sarkari photo pehchan patra saath layein.');
+      doc.text('2. Pariksha kaksha mein koi bhi electronic upkaran laana varjit hai.');
+    }
 
     doc.end();
   });

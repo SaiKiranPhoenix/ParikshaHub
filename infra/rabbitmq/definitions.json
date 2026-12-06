@@ -844,6 +844,20 @@
     {
       "source": "parikshahub.events",
       "vhost": "/",
+      "destination": "allocation.events",
+      "destination_type": "queue",
+      "routing_key": "control.exam-config.published.*"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
+      "destination": "allocation.events",
+      "destination_type": "queue",
+      "routing_key": "admitcard.run.*"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
       "destination": "admitcard.events",
       "destination_type": "queue",
       "routing_key": "allocation.#"
@@ -853,7 +867,28 @@
       "vhost": "/",
       "destination": "admitcard.events",
       "destination_type": "queue",
-      "routing_key": "registration.application.photo-updated.*"
+      "routing_key": "registration.application.#"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
+      "destination": "admitcard.events",
+      "destination_type": "queue",
+      "routing_key": "control.exam-config.published.*"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
+      "destination": "admitcard.render.urgent",
+      "destination_type": "queue",
+      "routing_key": "admitcard.render.urgent"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
+      "destination": "admitcard.render.bulk",
+      "destination_type": "queue",
+      "routing_key": "admitcard.render.bulk"
     },
     {
       "source": "parikshahub.events",
