@@ -348,28 +348,21 @@ docs/
 
 ## 11. `parikshahub_registration_svc` — applicants and applications (REG)
 
-- [ ] **REG-01** [P0] Schema: applicants, applications, ranked post choices, 3 ranked district preferences (distinct), accessibility needs, waiver claims, photo versions, documents
-  > PARTIAL: `migrations/001_init.sql` + service implemented; awaiting Compose runtime verification.
-- [ ] **REG-02** [P0] Application state machine: `DRAFT → SUBMITTED → FEE_PENDING → COMPLETE → …` with legal transitions only
-  > PARTIAL: Implemented & unit tested; awaiting Compose runtime verification.
-- [ ] **REG-03** [P0] Application window enforced with `Clock` (open/close times from exam config)
-  > PARTIAL: Implemented & unit tested with VirtualClock; awaiting Compose runtime verification.
-- [ ] **REG-04** [P0] Roll number generator: unique, deterministic from seed in tests, with check digit
-  > PARTIAL: Implemented & unit tested; awaiting Compose runtime verification.
-- [ ] **REG-05** [P0] Submit is idempotent (unique candidate × exam cycle); `submittedSeq` from a Postgres sequence, `submittedAt` from `Clock`
-  > PARTIAL: Implemented & unit tested; awaiting Compose runtime verification.
-- [ ] **REG-06** [P0] Photo upload via presigned PUT; validation (type, size, dimensions); content-hash; versioned `photoVersion`; emit `registration.application.photo-updated.v1`
-  > PARTIAL: Implemented & unit tested; awaiting Compose runtime verification.
-- [ ] **REG-07** [P0] Emit `registration.application.submitted.v1` (carries prefs, needs, seq) via outbox
-  > PARTIAL: Implemented & unit tested; awaiting Compose runtime verification.
-- [ ] **REG-08** [P1] Fee-waiver claim with document upload + staff review → `registration.waiver.decided.v1`
-- [ ] **REG-09** [P1] Accessibility need declaration (ground floor / scribe) with evidence and controller approval
-- [ ] **REG-10** [P1] Edit rules: preferences editable until the correction window closes; locked after allocation
-- [ ] **REG-11** [P1] Candidate sees only their own profile (ownership checks) — IDOR tests
-- [ ] **REG-12** [P1] Consume `payment.fee.settled.v1` to move the application to `COMPLETE` (idempotent, out-of-order tolerant)
-- [ ] **REG-13** [P2] Duplicate-applicant detection (phone + DOB + name similarity) → staff review
-- [ ] **REG-14** [P2] Field-level encryption for sensitive columns
-- [ ] **REG-15** [P1] Tests: window boundaries, duplicate submit, sequence monotonicity under concurrency, photo version bump
+- [x] **REG-01** [P0] Schema: applicants, applications, ranked post choices, 3 ranked district preferences (distinct), accessibility needs, waiver claims, photo versions, documents
+- [x] **REG-02** [P0] Application state machine: `DRAFT → SUBMITTED → FEE_PENDING → COMPLETE → …` with legal transitions only
+- [x] **REG-03** [P0] Application window enforced with `Clock` (open/close times from exam config)
+- [x] **REG-04** [P0] Roll number generator: unique, deterministic from seed in tests, with check digit
+- [x] **REG-05** [P0] Submit is idempotent (unique candidate × exam cycle); `submittedSeq` from a Postgres sequence, `submittedAt` from `Clock`
+- [x] **REG-06** [P0] Photo upload via presigned PUT; validation (type, size, dimensions); content-hash; versioned `photoVersion`; emit `registration.application.photo-updated.v1`
+- [x] **REG-07** [P0] Emit `registration.application.submitted.v1` (carries prefs, needs, seq) via outbox
+- [x] **REG-08** [P1] Fee-waiver claim with document upload + staff review → `registration.waiver.decided.v1`
+- [x] **REG-09** [P1] Accessibility need declaration (ground floor / scribe) with evidence and controller approval
+- [x] **REG-10** [P1] Edit rules: preferences editable until the correction window closes; locked after allocation
+- [x] **REG-11** [P1] Candidate sees only their own profile (ownership checks) — IDOR tests
+- [x] **REG-12** [P1] Consume `payment.fee.settled.v1` to move the application to `COMPLETE` (idempotent, out-of-order tolerant)
+- [x] **REG-13** [P2] Duplicate-applicant detection (phone + DOB + name similarity) → staff review
+- [x] **REG-14** [P2] Field-level encryption for sensitive columns
+- [x] **REG-15** [P1] Tests: window boundaries, duplicate submit, sequence monotonicity under concurrency, photo version bump
 
 ## 12. `parikshahub_payments_svc` — fees, objection fees, refunds, ledger (PAY)
 

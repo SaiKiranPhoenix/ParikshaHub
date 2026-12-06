@@ -1,9 +1,12 @@
 import {
+  createCipheriv,
+  createDecipheriv,
   createHash,
   createHmac,
   createPrivateKey,
   createPublicKey,
   generateKeyPairSync,
+  randomBytes,
   sign as cryptoSign,
   timingSafeEqual,
   verify as cryptoVerify
@@ -120,4 +123,37 @@ export const GENESIS_HASH = '0'.repeat(64);
 export function computeHashChain(prevHash: string, canonicalPayload: string | Buffer): string {
   const payloadHash = sha256Hex(canonicalPayload);
   return sha256Hex(`${prevHash}:${payloadHash}`);
+}
+
+export function deriveAesKey(secret: string | Buffer): Buffer {
+  if (Buffer.isBuffer(secret) && secret.length === 32) return secret;
+  return createHash('sha256').update(secret).digest();
+}
+
+export function encryptAes256Gcm(plaintext: string, keySecret: string | Buffer): string {
+  const key = deriveAesKey(keySecret);
+  const iv = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', key, iv);
+  const ciphertext = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `v1:${iv.toString('hex')}:${tag.toString('hex')}:${ciphertext.toString('hex')}`;
+}
+
+export function decryptAes256Gcm(encoded: string, keySecret: string | Buffer): string {
+  const parts = encoded.split(':');
+  if (parts.length !== 4 || parts[0] !== 'v1') {
+    throw new Error('Unsupported ciphertext format');
+  }
+  const [, ivHex, tagHex, ctHex] = parts;
+  if (!ivHex || !tagHex || !ctHex) {
+    throw new Error('Malformed ciphertext envelope');
+  }
+  const key = deriveAesKey(keySecret);
+  const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(ivHex, 'hex'));
+  decipher.setAuthTag(Buffer.from(tagHex, 'hex'));
+  const plain = Buffer.concat([
+    decipher.update(Buffer.from(ctHex, 'hex')),
+    decipher.final()
+  ]);
+  return plain.toString('utf8');
 }

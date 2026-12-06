@@ -24,6 +24,8 @@ export const StorageKeys = {
     `cards/${examCycleId}/${applicantId}/${inputsHash}.pdf`,
   photo: (examCycleId: string, applicantId: string, sha256: string) =>
     `photos/${examCycleId}/${applicantId}/${sha256}.jpg`,
+  applicationDocument: (examCycleId: string, applicantId: string, kind: string, sha256: string) =>
+    `docs/${examCycleId}/${applicantId}/${kind.toLowerCase()}/${sha256}`,
   sheet: (examCycleId: string, shiftId: string, sha256: string) =>
     `sheets/${examCycleId}/${shiftId}/${sha256}.png`,
   resultShard: (examCycleId: string, revisionNumber: number, shardIndex: number) =>

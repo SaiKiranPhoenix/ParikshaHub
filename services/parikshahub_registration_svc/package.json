@@ -26,14 +26,17 @@
     "@parikshahub/ids": "workspace:*",
     "@parikshahub/inbox": "workspace:*",
     "@parikshahub/outbox": "workspace:*",
+    "@parikshahub/queue": "workspace:*",
     "@parikshahub/storage": "workspace:*",
     "@parikshahub/telemetry": "workspace:*",
+    "amqplib": "^0.10.7",
     "express": "^5.1.0",
     "pg": "^8.14.1",
     "zod": "^3.24.2"
   },
   "devDependencies": {
     "@parikshahub/testkit": "workspace:*",
+    "@types/amqplib": "^0.10.6",
     "@types/express": "^5.0.1",
     "@types/pg": "^8.11.11",
     "supertest": "^7.1.0",

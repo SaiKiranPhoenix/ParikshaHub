@@ -17,6 +17,7 @@
     { "path": "../../packages/@parikshahub/ids" },
     { "path": "../../packages/@parikshahub/inbox" },
     { "path": "../../packages/@parikshahub/outbox" },
+    { "path": "../../packages/@parikshahub/queue" },
     { "path": "../../packages/@parikshahub/storage" },
     { "path": "../../packages/@parikshahub/telemetry" }
   ]
