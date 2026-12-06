@@ -928,6 +928,13 @@
     {
       "source": "parikshahub.events",
       "vhost": "/",
+      "destination": "answerkey.events",
+      "destination_type": "queue",
+      "routing_key": "control.exam-config.published.*"
+    },
+    {
+      "source": "parikshahub.events",
+      "vhost": "/",
       "destination": "scoring.events",
       "destination_type": "queue",
       "routing_key": "scanning.sheet.#"

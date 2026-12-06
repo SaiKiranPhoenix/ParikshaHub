@@ -6,6 +6,7 @@
   },
   "include": ["src/**/*"],
   "references": [
+    { "path": "../../packages/@parikshahub/authz" },
     { "path": "../../packages/@parikshahub/clock" },
     { "path": "../../packages/@parikshahub/config" },
     { "path": "../../packages/@parikshahub/contracts" },
@@ -15,6 +16,7 @@
     { "path": "../../packages/@parikshahub/ids" },
     { "path": "../../packages/@parikshahub/inbox" },
     { "path": "../../packages/@parikshahub/outbox" },
+    { "path": "../../packages/@parikshahub/queue" },
     { "path": "../../packages/@parikshahub/telemetry" }
   ]
 }

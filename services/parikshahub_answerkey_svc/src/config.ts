@@ -6,7 +6,9 @@ const EnvSchema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
   DATABASE_URL: z.string().min(1),
   CONTROL_SVC_URL: z.string().url().optional(),
-  RABBITMQ_URL: z.string().min(1).optional()
+  RABBITMQ_URL: z.string().min(1).optional(),
+  OUTBOX_POLL_MS: z.coerce.number().int().positive().default(500),
+  SCHEDULE_TICK_MS: z.coerce.number().int().positive().default(2_000)
 });
 
 export type AnswerKeyConfig = z.infer<typeof EnvSchema>;
