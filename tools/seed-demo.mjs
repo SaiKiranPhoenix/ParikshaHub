@@ -82,28 +82,30 @@ async function main() {
   // 2. Demo candidate journey via real OTP + Registration + Fee APIs (idempotent)
   const otpReq = await fetchJson('/api/public/auth/otp/request', {
     method: 'POST',
-    body: JSON.stringify({ target: '9000000001' })
+    body: JSON.stringify({ identifier: '9000000001' })
   });
   if (!otpReq.ok) {
-    throw new Error(`Candidate OTP request failed: ${String(otpReq.status)}`);
+    throw new Error(
+      `Candidate OTP request failed: ${String(otpReq.status)} ${JSON.stringify(otpReq.data)}`
+    );
   }
 
   const inbox = await fetchJson('/api/public/auth/dev-inbox/9000000001');
-  const latestOtp = inbox.data?.messages?.[0]?.otp;
+  const latestOtp = inbox.data?.messages?.at(-1)?.otp;
   if (!latestOtp) {
     throw new Error('Could not read candidate dev-inbox OTP');
   }
 
   const otpVerify = await fetchJson('/api/public/auth/otp/verify', {
     method: 'POST',
-    body: JSON.stringify({ target: '9000000001', otp: latestOtp })
+    body: JSON.stringify({ identifier: '9000000001', otp: latestOtp })
   });
   if (!otpVerify.ok || !otpVerify.data?.accessToken) {
     throw new Error(`Candidate OTP verify failed: ${String(otpVerify.status)}`);
   }
   const candToken = otpVerify.data.accessToken;
 
-  const existingApps = await fetchJson('/api/candidate/applications', {
+  const existingApps = await fetchJson('/api/candidate/applications/me', {
     headers: { authorization: `Bearer ${candToken}` }
   });
   const appList = existingApps.data?.applications ?? [];
