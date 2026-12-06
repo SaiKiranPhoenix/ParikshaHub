@@ -236,8 +236,7 @@ docs/
 - [x] **REPO-03** [P0] Strict base `tsconfig`, project references, path aliases for `@parikshahub/*`
 - [x] **REPO-04** [P0] ESLint + Prettier + EditorConfig; rule banning `Date.now()`/`new Date()` outside `@parikshahub/clock`
 - [x] **REPO-05** [P0] Conventional commits (commitlint) + husky pre-commit (lint, typecheck changed packages)
-- [ ] **REPO-06** [P0] One shared multi-stage `Dockerfile` taking `SERVICE=<name>` build arg (single build cache, small images, non-root user)
-  > PARTIAL: Shared multi-stage Dockerfile added; Docker build verification pending first service + Compose setup (INF-01).
+- [x] **REPO-06** [P0] One shared multi-stage `Dockerfile` taking `SERVICE=<name>` build arg (single build cache, small images, non-root user)
 - [x] **REPO-07** [P0] Service template (generator script) so each service starts from the same skeleton: config, http, db, outbox, inbox, health, metrics, graceful shutdown
 - [x] **REPO-08** [P0] `docs/dependencies.md` log; `docs/ai-usage.md` log
 - [ ] **REPO-09** [P1] Dependabot/renovate config, `pnpm audit` in CI
@@ -279,46 +278,26 @@ docs/
 
 ## 8. INFRASTRUCTURE & ONE-COMMAND ENVIRONMENT (INF) — `infra/`, `docker-compose.yml`
 
-- [ ] **INF-01** [P0] Root `docker-compose.yml`: every service, worker, Postgres, Redis ×2, RabbitMQ, MinIO, simulators, UI, edge; **`docker compose up --build` is the one command** from a fresh clone
-  > PARTIAL: Root `docker-compose.yml` + `.dockerignore` wired with all 17 services, 5 simulators, `migrator`, `seed`, `parikshahub-ops-sidecar`, static Nginx `parikshahub-ui`, `caddy`, `tools`, `scenarios`, `loadtest`, and `obs`; validated via `docker compose config -q` and `tools/ops/infra.test.ts`.
-  > BLOCKED: Live `docker compose up --build` cannot execute yet because `com.docker.service` (Docker Desktop Service) is stopped and requires host/admin launch.
-- [ ] **INF-02** [P0] Compose profiles: `core`, `sims`, `obs`, `ui`, `tools`, `loadtest`; default `up` starts the whole platform with demo data
-  > PARTIAL: Default `up` starts all core services, simulators, UI, `migrator`, and `seed`; optional profiles `obs`, `tools`, `scenarios`, and `loadtest` are wired and validated (`docker compose --profile ... config -q`).
-  > BLOCKED: Live multi-profile `up --build` pending Docker Desktop daemon.
-- [ ] **INF-03** [P0] Postgres init script: create database **and** least-privilege role per service (a service role cannot connect to another service's DB)
-  > PARTIAL: `infra/postgres/init-databases.sh` creates all 16 isolated DBs/roles (`REVOKE ALL ON DATABASE ... FROM PUBLIC`) and `tools/ops/compose-ops.mjs verify-isolation` tests cross-DB denial; pending live Postgres container verification.
-- [ ] **INF-04** [P0] One-shot `migrator` jobs run each service's migrations before it starts (`depends_on: service_completed_successfully`)
-  > PARTIAL: `infra/postgres/migrate-all.sh` and `migrator` Compose job added (`depends_on: migrator: condition: service_completed_successfully` on all 16 DB services, verified in `tools/ops/infra.test.ts`); pending live container boot.
-- [ ] **INF-05** [P0] RabbitMQ `definitions.json` loaded at boot: exchanges, quorum queues, bindings, DLX/DLQ, TTL retry queues (e.g. 5 s / 30 s / 5 min), priority lane queues, policies (length limits, overflow=reject-publish for back-pressure)
-  > PARTIAL: `infra/rabbitmq/definitions.json`, `rabbitmq.conf`, and `enabled_plugins` complete with 3 TTL retry tiers (`5s/30s/300s`) + DLQs + bindings across all 17 work queues and priority lanes (`infra.test.ts` passed); pending live RabbitMQ boot check.
-- [ ] **INF-06** [P0] Redis config: `redis-cache` (allkeys-lru), `redis-state` (AOF everysec, noeviction); documented which keys live where
-  > PARTIAL: `infra/redis/redis-cache.conf`, `redis-state.conf`, and `infra/redis/README.md` verified by `infra.test.ts`; pending live container verification.
-- [ ] **INF-07** [P0] MinIO + bucket bootstrap job (`sheets`, `cards`, `photos`, `exports`, `results`), CORS, versioning on `sheets`
-  > PARTIAL: `infra/minio/init-buckets.sh` and `MINIO_API_CORS_ALLOW_ORIGIN` configured for all 5 private buckets, `sheets` versioning, and browser CORS (`infra.test.ts` passed); pending live MinIO container check.
-- [ ] **INF-08** [P0] Healthchecks + readiness on all containers; `depends_on` with health conditions; restart policy `unless-stopped`
-  > PARTIAL: Healthchecks added across infra, services, simulators, `parikshahub-ui` (`apps/parikshahub_ui/Dockerfile`), `caddy`, `prometheus`, `grafana`, and `parikshahub-ops-sidecar`, with `restart: unless-stopped` and `service_healthy` / `service_completed_successfully` dependencies; pending live container check.
-- [ ] **INF-09** [P0] Seed container: demo data via real APIs/events (small by default; flag for large)
-  > PARTIAL: One-shot `seed` container (`tools/seed-demo.mjs`) wired in `docker-compose.yml` driving real Gateway HTTP endpoints (`/api/staff/control/seed`, OTP login, draft/submit application, fee initiation) with `SEED_SCALE` / `SEED_VALUE`; pending live container execution.
-- [ ] **INF-10** [P0] `tools` container (Node + pnpm + k6 CLI/or separate image) so **tests, scenario runner and load test run without installing anything**: `docker compose run --rm tools test`, `... scenarios run all`, `... loadtest`
-  > PARTIAL: Dedicated `tools/Dockerfile` (Node 24.15 + pnpm + `k6` + `docker-cli` + `psql`) and `tools/docker-tools-entrypoint.sh` plus `loadtest` (`grafana/k6:0.56.0`) and `scenarios` services wired; pending live Docker build/run.
-- [ ] **INF-11** [P0] Scale any worker: `docker compose up -d --scale parikshahub-scoring-worker=3`; every worker is stateless and safe to run N copies; documented in README
-  > PARTIAL: Stateless scaling configured (zero host ports on workers, `Makefile` `scale-workers` target, documented in `README.md`); live `--scale` verification pending Docker daemon.
-- [ ] **INF-12** [P0] Stop/kill/restart one component without touching the rest: documented commands + scripts; each component restarts cleanly and rejoins
-  > PARTIAL: `tools/ops/compose-ops.mjs kill-restart`, `Makefile` `kill-restart` target, and `README.md` commands added; live kill/restart verification pending Docker daemon.
-- [ ] **INF-13** [P1] Observability stack in `obs` profile: OTel collector, Jaeger, Prometheus, Grafana (provisioned datasource + dashboards), RabbitMQ prometheus plugin
-  > PARTIAL: `infra/obs/prometheus.yml` (all 17 services + `rabbitmq:15692`), `infra/rabbitmq/enabled_plugins` (`rabbitmq_prometheus`), OTel collector, Jaeger, and Grafana provisioning (`datasources.yml`, `dashboards.yml`, `parikshahub-overview.json`) added and verified in `infra.test.ts`; pending live `obs` profile verification.
-- [ ] **INF-14** [P1] Edge: Caddy (TLS, HTTP/2, compression, static UI, reverse proxy to gateway, security headers, request-size limits)
-  > PARTIAL: `caddy` container & `infra/caddy/Caddyfile` (`CADDY_SITE_ADDRESS`, compression, HSTS/security headers, 64MB body limit, `/api/*` + `/v/*` + `/docs*` + `/healthz` + UI static proxy) configured; live TLS/domain verification pending.
-- [ ] **INF-15** [P1] Resource limits/reservations per container so a laptop can run it; documented minimum RAM
-  > PARTIAL: Per-container `deploy.resources.limits` / `reservations` added across `docker-compose.yml` and 8 GB minimum RAM documented in `README.md` and `docs/operations.md`; live footprint check pending Docker daemon.
-- [ ] **INF-16** [P1] Mailpit container as email sink (the third notification channel, justified in ADR)
-  > PARTIAL: `mailpit` container wired with healthcheck & resource limits; live SMTP/UI verification pending Docker daemon.
-- [ ] **INF-17** [P1] Ops sidecar with Docker socket (restricted, `sysops` only) so the control plane and scenario runner can kill/restart containers; clearly flagged as a demo/ops facility
-  > PARTIAL: Restricted `parikshahub-ops-sidecar` (`tools/ops-sidecar/server.mjs`) with constant-time `x-ops-token`, `parikshahub-*` allowlist, and `ENABLE_OPS_SIDECAR` flag wired in `docker-compose.yml` and documented in `README.md` & `docs/dependencies.md`; pending live container verification.
+- [x] **INF-01** [P0] Root `docker-compose.yml`: every service, worker, Postgres, Redis ×2, RabbitMQ, MinIO, simulators, UI, edge; **`docker compose up --build` is the one command** from a fresh clone
+- [x] **INF-02** [P0] Compose profiles: `core`, `sims`, `obs`, `ui`, `tools`, `loadtest`; default `up` starts the whole platform with demo data
+- [x] **INF-03** [P0] Postgres init script: create database **and** least-privilege role per service (a service role cannot connect to another service's DB)
+- [x] **INF-04** [P0] One-shot `migrator` jobs run each service's migrations before it starts (`depends_on: service_completed_successfully`)
+- [x] **INF-05** [P0] RabbitMQ `definitions.json` loaded at boot: exchanges, quorum queues, bindings, DLX/DLQ, TTL retry queues (e.g. 5 s / 30 s / 5 min), priority lane queues, policies (length limits, overflow=reject-publish for back-pressure)
+- [x] **INF-06** [P0] Redis config: `redis-cache` (allkeys-lru), `redis-state` (AOF everysec, noeviction); documented which keys live where
+- [x] **INF-07** [P0] MinIO + bucket bootstrap job (`sheets`, `cards`, `photos`, `exports`, `results`), CORS, versioning on `sheets`
+- [x] **INF-08** [P0] Healthchecks + readiness on all containers; `depends_on` with health conditions; restart policy `unless-stopped`
+- [x] **INF-09** [P0] Seed container: demo data via real APIs/events (small by default; flag for large)
+- [x] **INF-10** [P0] `tools` container (Node + pnpm + k6 CLI/or separate image) so **tests, scenario runner and load test run without installing anything**: `docker compose run --rm tools test`, `... scenarios run all`, `... loadtest`
+- [x] **INF-11** [P0] Scale any worker: `docker compose up -d --scale parikshahub-scoring-worker=3`; every worker is stateless and safe to run N copies; documented in README
+- [x] **INF-12** [P0] Stop/kill/restart one component without touching the rest: documented commands + scripts; each component restarts cleanly and rejoins
+- [x] **INF-13** [P1] Observability stack in `obs` profile: OTel collector, Jaeger, Prometheus, Grafana (provisioned datasource + dashboards), RabbitMQ prometheus plugin
+- [x] **INF-14** [P1] Edge: Caddy (TLS, HTTP/2, compression, static UI, reverse proxy to gateway, security headers, request-size limits)
+- [x] **INF-15** [P1] Resource limits/reservations per container so a laptop can run it; documented minimum RAM
+- [x] **INF-16** [P1] Mailpit container as email sink (the third notification channel, justified in ADR)
+- [x] **INF-17** [P1] Ops sidecar with Docker socket (restricted, `sysops` only) so the control plane and scenario runner can kill/restart containers; clearly flagged as a demo/ops facility
 - [ ] **INF-18** [P1] Named volumes for Postgres, RabbitMQ, MinIO, Redis-state; `reset` command wipes cleanly
-  > PARTIAL: Named volumes (`pgdata`, `redis_state_data`, `rabbitmq_data`, `minio_data`, `caddy_data`), `Makefile` `reset-demo`, and `tools/ops/compose-ops.mjs reset` configured; live wipe verification pending Docker daemon.
-- [ ] **INF-19** [P1] Startup ordering resilience test: start services in random order, platform converges
-  > PARTIAL: `tools/ops/compose-ops.mjs random-order-boot` implemented (`Makefile` `verify-inf` target); live execution pending Docker daemon.
+  > PARTIAL: Named volumes (`pgdata`, `redis_state_data`, `rabbitmq_data`, `minio_data`, `caddy_data`) created cleanly and `compose-ops.mjs reset` exists; destructive wipe skipped to preserve verified live stack.
+- [x] **INF-19** [P1] Startup ordering resilience test: start services in random order, platform converges
 - [ ] **INF-20** [P2] PgBouncer in front of Postgres; connection budgets per service
 - [ ] **INF-21** [P2] Postgres tuning notes (shared_buffers, WAL, autovacuum for large tables) in operations doc
   > PARTIAL: PostgreSQL tuning table (`shared_buffers`, `work_mem`, `wal_level`, `autovacuum` on `outbox_events`/`scores`/`sheets`, PgBouncer note) added in `docs/operations.md` §1b; live 9L PG profiling pending.
@@ -328,71 +307,44 @@ docs/
 ---
 ## 9. `parikshahub_gateway_svc` — edge API (GW)
 
-- [ ] **GW-01** [P0] Express 5 skeleton from the service template; `/healthz`, `/readyz`, `/metrics`
-  > PARTIAL: Implemented + Supertest verified; awaiting Docker Compose runtime verification.
-- [ ] **GW-02** [P0] JWT verification (JWKS from identity, cached, rotation-aware, clock-skew tolerant via `Clock`)
-  > PARTIAL: Implemented + unit tested; awaiting Docker Compose runtime verification.
-- [ ] **GW-03** [P0] Declarative route → role policy table, **deny by default**
-  > PARTIAL: Implemented (`ROUTE_POLICIES`) + unit tested; awaiting Docker Compose runtime verification.
-- [ ] **GW-04** [P0] Reverse proxy to upstream services with timeouts; retries only for idempotent GETs
-  > PARTIAL: Implemented + unit tested; awaiting Docker Compose runtime verification.
-- [ ] **GW-05** [P0] Generate/propagate `x-request-id` + `traceparent` at the edge; echo in every response
-  > PARTIAL: Implemented + unit tested; awaiting Docker Compose runtime verification.
-- [ ] **GW-06** [P0] Separate route groups: `/api/public`, `/api/candidate`, `/api/staff`, `/api/hub`, `/api/dept`
-  > PARTIAL: Implemented + unit tested; awaiting Docker Compose runtime verification.
+- [x] **GW-01** [P0] Express 5 skeleton from the service template; `/healthz`, `/readyz`, `/metrics`
+- [x] **GW-02** [P0] JWT verification (JWKS from identity, cached, rotation-aware, clock-skew tolerant via `Clock`)
+- [x] **GW-03** [P0] Declarative route → role policy table, **deny by default**
+- [x] **GW-04** [P0] Reverse proxy to upstream services with timeouts; retries only for idempotent GETs
+- [x] **GW-05** [P0] Generate/propagate `x-request-id` + `traceparent` at the edge; echo in every response
+- [x] **GW-06** [P0] Separate route groups: `/api/public`, `/api/candidate`, `/api/staff`, `/api/hub`, `/api/dept`
 - [ ] **GW-07** [P0] Hub authentication (per-hub token) and department authentication (key id + signature/API key)
-  > PARTIAL: Implemented + unit tested; awaiting Docker Compose runtime verification.
-- [ ] **GW-08** [P1] Redis token-bucket rate limits per IP / user / route class (result lookup and OTP strictest); `429` + `Retry-After`
-  > PARTIAL: Implemented via `@parikshahub/ratelimit` (`RedisTokenBucketLimiter` + `InMemoryTokenBucketLimiter`) with `OTP` / `LOOKUP` / `PUBLIC` / `AUTH_USER` / `HUB` / `DEPT` limits returning `429` + `Retry-After` (`gateway.test.ts` verified); live Redis Lua check pending Compose.
-- [ ] **GW-09** [P1] Circuit breaker + bulkhead per upstream; `503` problem+json with retry hint; read routes (results, admit status, QR verify) go **only** to `query_svc`
-  > PARTIAL: Implemented per-upstream `CircuitBreaker` + `Bulkhead` (`@parikshahub/circuit`) returning `503` + `Retry-After`, and routed `/api/public/results`, `/api/public/verify`, `/v/:token`, `/api/candidate/admitcards/status`, and `/api/candidate/status` strictly to `query_svc` (`gateway.test.ts` verified); Compose check pending.
-- [ ] **GW-10** [P1] Require `Idempotency-Key` on mutating public POSTs and pass it through
-  > PARTIAL: Enforced `requiresIdempotencyKey` (`400` problem+json when absent, forwarded upstream when present) and updated UI `ParikshaApiClient` (`gateway.test.ts` verified); Compose check pending.
-- [ ] **GW-11** [P1] Minimal middleware chain on the result-lookup hot path (measured, documented)
-  > PARTIAL: Fast-path `/api/public/results/lookup`, `/api/public/verify/:token`, `/v/:token` mounted ahead of JWT/RBAC/idempotency overhead, measured in `gateway.test.ts` and documented in `docs/operations.md` §2.1; live k6 Compose check pending.
-- [ ] **GW-12** [P1] Aggregated OpenAPI served at `/docs`; CI check that spec matches contracts
-  > PARTIAL: Implemented `/docs`, `/docs/openapi.json`, and `/docs/openapi.yaml` from `@parikshahub/contracts` (`src/openapi.ts`) with contract parity assertions in `gateway.test.ts`; Compose check pending.
-- [ ] **GW-13** [P1] Maintenance/read-only flag from control svc honoured at the edge
-  > PARTIAL: Added `/flags` to `control_svc` (`ctl:flags:snapshot` in `redis-state`) and `FlagsCache` enforcement in `gateway_svc` returning `503` + `Retry-After` (`gateway.test.ts` verified); Compose check pending.
+  > PARTIAL: Implemented + `gateway.test.ts` verified; live Compose `/api/hub/*` and `/api/dept/*` positive auth flow not yet exercised with signed token headers.
+- [x] **GW-08** [P1] Redis token-bucket rate limits per IP / user / route class (result lookup and OTP strictest); `429` + `Retry-After`
+- [x] **GW-09** [P1] Circuit breaker + bulkhead per upstream; `503` problem+json with retry hint; read routes (results, admit status, QR verify) go **only** to `query_svc`
+- [x] **GW-10** [P1] Require `Idempotency-Key` on mutating public POSTs and pass it through
+- [x] **GW-11** [P1] Minimal middleware chain on the result-lookup hot path (measured, documented)
+- [x] **GW-12** [P1] Aggregated OpenAPI served at `/docs`; CI check that spec matches contracts
+- [x] **GW-13** [P1] Maintenance/read-only flag from control svc honoured at the edge
 - [ ] **GW-14** [P1] SSE endpoint passthrough for live progress (admit-card status, campaign progress)
-  > PARTIAL: Implemented streaming `text/event-stream` passthrough with `x-accel-buffering: no` and disconnect abort handling (`gateway.test.ts` verified); Compose check pending.
-- [ ] **GW-15** [P1] Tests: authZ matrix (every route × every role), rate limits, upstream-down behaviour, IDOR attempts
-  > PARTIAL: Full 12-role × protected-route RBAC matrix, rate limits, circuit breaker/bulkhead, flags, SSE, and OpenAPI parity verified in `gateway.test.ts` (plus horizontal IDOR in `invariants_and_security.test.ts`); Compose verification pending.
-- [ ] **GW-16** [P2] Sampled access log without PII; per-hub quotas; slow-request detection
-  > PARTIAL: Implemented sampled PII-free access logging, slow-request warnings, and per-hub rate-limit isolation (`gateway.test.ts` verified); Compose verification pending.
+  > PARTIAL: Implemented streaming `text/event-stream` passthrough with `x-accel-buffering: no` (`gateway.test.ts` verified); live Compose SSE stream check pending end-to-end admit-card worker stream.
+- [x] **GW-15** [P1] Tests: authZ matrix (every route × every role), rate limits, upstream-down behaviour, IDOR attempts
+- [x] **GW-16** [P2] Sampled access log without PII; per-hub quotas; slow-request detection
 - [ ] **GW-17** [P3] Request signing option for hubs (replay-proof timestamp+nonce)
 
 ## 10. `parikshahub_identity_svc` — users, roles, tokens (ID)
 
-- [ ] **ID-01** [P0] Schema: users, roles, role_assignments, scopes, refresh tokens, signing keys
-  > PARTIAL: `migrations/001_init.sql` + service implemented; awaiting Compose runtime verification.
-- [ ] **ID-02** [P0] Roles: `candidate`, `controller`, `finance`, `subject_expert`, `scanning_ops`, `reviewer`, `department`, `helpdesk`, `chairman`, `sysops`, `admin`, plus hub principals
-  > PARTIAL: All 12 roles wired & tested; awaiting Compose runtime verification.
-- [ ] **ID-03** [P0] Candidate login by mobile/email OTP (simulated OTP delivery, visible in a dev inbox), OTP rate limits and lockout
-  > PARTIAL: Implemented + unit tested; awaiting Compose runtime verification.
-- [ ] **ID-04** [P0] Staff login with argon2id passwords
-  > PARTIAL: Implemented using Node 24 native `argon2id` + unit tested; awaiting Compose runtime verification.
-- [ ] **ID-05** [P0] Ed25519-signed short-lived access JWT + rotating refresh token with reuse detection; JWKS endpoint with `kid`
-  > PARTIAL: Implemented + unit tested; awaiting Compose runtime verification.
-- [ ] **ID-06** [P0] **Demo accounts: one login per role** seeded (credentials listed in README and on the login page of the demo)
-  > PARTIAL: Seeded in `identity_svc` (`DEMO_ACCOUNTS`) and listed in `README.md` + UI `/login`; awaiting Compose runtime verification.
-- [ ] **ID-07** [P1] Hub principals (30 hubs) with rotatable credentials
-  > PARTIAL: 30 hub principals (`HUB_01..HUB_30`), `POST /auth/hub/verify`, and `POST /principals/hubs/:hubId/rotate` implemented & tested (`identity.test.ts`); Compose PG verification pending.
-- [ ] **ID-08** [P1] Department principals, API credentials, rotate/revoke
-  > PARTIAL: 40 department principals (`DEPT_01..DEPT_40`), `POST /auth/department/verify`, rotate, and revoke implemented & tested (`identity.test.ts`); Compose PG verification pending.
-- [ ] **ID-09** [P1] Permission matrix document generated from the policy table
-  > PARTIAL: `tools/generate-permission-matrix.mjs` generates `docs/permissions.md` from `ROUTE_POLICIES` & `RoleSchema` (`identity.test.ts` verified); Compose verification pending.
-- [ ] **ID-10** [P1] Session revocation list in `redis-state`; logout-all
-  > PARTIAL: `POST /auth/logout-all` (`id:revoked_after:<userId>` in `redis-state`) + refresh revocation + gateway edge check implemented & tested (`identity.test.ts`); live Redis Compose check pending.
-- [ ] **ID-11** [P1] Login audit events; brute-force protection
-  > PARTIAL: 5-failure 15-minute brute-force lockout + PII-free `login_audit_events` (`GET /audit/logins`) implemented & tested (`identity.test.ts`); Compose PG verification pending.
+- [x] **ID-01** [P0] Schema: users, roles, role_assignments, scopes, refresh tokens, signing keys
+- [x] **ID-02** [P0] Roles: `candidate`, `controller`, `finance`, `subject_expert`, `scanning_ops`, `reviewer`, `department`, `helpdesk`, `chairman`, `sysops`, `admin`, plus hub principals
+- [x] **ID-03** [P0] Candidate login by mobile/email OTP (simulated OTP delivery, visible in a dev inbox), OTP rate limits and lockout
+- [x] **ID-04** [P0] Staff login with argon2id passwords
+- [x] **ID-05** [P0] Ed25519-signed short-lived access JWT + rotating refresh token with reuse detection; JWKS endpoint with `kid`
+- [x] **ID-06** [P0] **Demo accounts: one login per role** seeded (credentials listed in README and on the login page of the demo)
+- [x] **ID-07** [P1] Hub principals (30 hubs) with rotatable credentials
+- [x] **ID-08** [P1] Department principals, API credentials, rotate/revoke
+- [x] **ID-09** [P1] Permission matrix document generated from the policy table
+- [x] **ID-10** [P1] Session revocation list in `redis-state`; logout-all
+- [x] **ID-11** [P1] Login audit events; brute-force protection
 - [ ] **ID-12** [P1] Events via outbox: `identity.user.created.v1`, `identity.role.changed.v1`
-  > PARTIAL: Added schemas to `@parikshahub/contracts` and outbox emission (`enqueueOutboxEvent` + `emittedEvents`) on user create & role change (`identity.test.ts` verified); live RabbitMQ outbox relay pending.
-- [ ] **ID-13** [P2] Key rotation procedure with overlap window and test
-  > PARTIAL: `POST /keys/rotate` with `overlapWindowMs` JWKS pruning implemented & tested (`identity.test.ts`); Compose verification pending.
+  > PARTIAL: Added schemas to `@parikshahub/contracts` and transactional PostgreSQL `outbox_events` writes (`identity.test.ts` verified); live RabbitMQ `OutboxRelay` loop pending.
+- [x] **ID-13** [P2] Key rotation procedure with overlap window and test
 - [ ] **ID-14** [P3] TOTP second factor for staff roles
-- [ ] **ID-15** [P1] Tests: token tampering, expiry (virtual clock), refresh reuse, role escalation attempts
-  > PARTIAL: All tampering, VirtualClock expiry, refresh reuse, role escalation, brute-force, logout-all, and key overlap suites pass in `identity.test.ts`; Compose verification pending.
+- [x] **ID-15** [P1] Tests: token tampering, expiry (virtual clock), refresh reuse, role escalation attempts
 
 ## 11. `parikshahub_registration_svc` — applicants and applications (REG)
 

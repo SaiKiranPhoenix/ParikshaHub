@@ -400,6 +400,101 @@ export class IdentityService {
     if (user.username && this.usersByUsername.has(user.username)) return;
     if (user.identifier && this.usersByIdentifier.has(user.identifier)) return;
 
+    if (this.options.pool) {
+      const existing = user.username
+        ? await this.options.pool.query<{ id: string }>(
+            'SELECT id FROM users WHERE username = $1 LIMIT 1',
+            [user.username]
+          )
+        : user.identifier
+          ? await this.options.pool.query<{ id: string }>(
+              'SELECT id FROM users WHERE identifier = $1 LIMIT 1',
+              [user.identifier]
+            )
+          : { rows: [] as Array<{ id: string }> };
+
+      const existingId = existing.rows[0]?.id;
+      if (existingId) {
+        const hydrated: UserAccount = { ...user, id: existingId };
+        this.usersById.set(existingId, hydrated);
+        if (hydrated.username) this.usersByUsername.set(hydrated.username, hydrated);
+        if (hydrated.identifier) this.usersByIdentifier.set(hydrated.identifier, hydrated);
+        return;
+      }
+
+      const client = await this.options.pool.connect();
+      try {
+        await client.query('BEGIN');
+        const inserted = await client.query<{ id: string }>(
+          `INSERT INTO users (id, username, identifier, display_name, password_hash, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6::timestamptz)
+           ON CONFLICT DO NOTHING
+           RETURNING id`,
+          [
+            user.id,
+            user.username,
+            user.identifier,
+            user.displayName,
+            user.passwordHash,
+            this.options.clock.nowIso()
+          ]
+        );
+        if (inserted.rows[0]?.id) {
+          const createdEnv = buildEventEnvelope({
+            type: 'identity.user.created.v1',
+            producer: 'parikshahub_identity_svc',
+            aggregateId: user.id,
+            aggregateVersion: 1,
+            correlationId,
+            clock: this.options.clock,
+            payload: {
+              userId: user.id,
+              role: user.role,
+              loginType: user.passwordHash ? 'STAFF' : 'OTP',
+              createdAt: this.options.clock.nowIso()
+            }
+          });
+          await client.query(
+            `INSERT INTO role_assignments (id, user_id, role, assigned_at)
+             VALUES ($1, $2, $3, $4::timestamptz)
+             ON CONFLICT DO NOTHING`,
+            [newUuidV7(this.options.clock.nowMs()), user.id, user.role, this.options.clock.nowIso()]
+          );
+          await enqueueOutboxEvent(client, createdEnv);
+          this.emittedEvents.push(createdEnv);
+          this.usersById.set(user.id, user);
+          if (user.username) this.usersByUsername.set(user.username, user);
+          if (user.identifier) this.usersByIdentifier.set(user.identifier, user);
+        }
+        await client.query('COMMIT');
+        if (!inserted.rows[0]?.id) {
+          // Concurrent replica inserted first; hydrate canonical DB user id
+          const refetch = user.username
+            ? await this.options.pool.query<{ id: string }>(
+                'SELECT id FROM users WHERE username = $1 LIMIT 1',
+                [user.username]
+              )
+            : user.identifier
+              ? await this.options.pool.query<{ id: string }>(
+                  'SELECT id FROM users WHERE identifier = $1 LIMIT 1',
+                  [user.identifier]
+                )
+              : { rows: [] as Array<{ id: string }> };
+          const winnerId = refetch.rows[0]?.id ?? user.id;
+          const hydrated: UserAccount = { ...user, id: winnerId };
+          this.usersById.set(winnerId, hydrated);
+          if (hydrated.username) this.usersByUsername.set(hydrated.username, hydrated);
+          if (hydrated.identifier) this.usersByIdentifier.set(hydrated.identifier, hydrated);
+        }
+      } catch (err) {
+        await client.query('ROLLBACK');
+        throw err;
+      } finally {
+        client.release();
+      }
+      return;
+    }
+
     this.usersById.set(user.id, user);
     if (user.username) this.usersByUsername.set(user.username, user);
     if (user.identifier) this.usersByIdentifier.set(user.identifier, user);
@@ -419,39 +514,6 @@ export class IdentityService {
       }
     });
     this.emittedEvents.push(createdEnv);
-
-    if (this.options.pool) {
-      const client = await this.options.pool.connect();
-      try {
-        await client.query('BEGIN');
-        await client.query(
-          `INSERT INTO users (id, username, identifier, display_name, password_hash, created_at)
-           VALUES ($1, $2, $3, $4, $5, $6::timestamptz)
-           ON CONFLICT DO NOTHING`,
-          [
-            user.id,
-            user.username,
-            user.identifier,
-            user.displayName,
-            user.passwordHash,
-            this.options.clock.nowIso()
-          ]
-        );
-        await client.query(
-          `INSERT INTO role_assignments (id, user_id, role, assigned_at)
-           VALUES ($1, $2, $3, $4::timestamptz)
-           ON CONFLICT DO NOTHING`,
-          [newUuidV7(this.options.clock.nowMs()), user.id, user.role, this.options.clock.nowIso()]
-        );
-        await enqueueOutboxEvent(client, createdEnv);
-        await client.query('COMMIT');
-      } catch (err) {
-        await client.query('ROLLBACK');
-        throw err;
-      } finally {
-        client.release();
-      }
-    }
   }
 
   async changeUserRole(
