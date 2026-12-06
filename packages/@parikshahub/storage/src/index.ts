@@ -63,14 +63,16 @@ export class ObjectStorage {
     bucket: string,
     key: string,
     body: Buffer,
-    contentType = 'application/octet-stream'
+    contentType = 'application/octet-stream',
+    options?: { metadata?: Record<string, string> }
   ): Promise<void> {
     await this.client.send(
       new PutObjectCommand({
         Bucket: bucket,
         Key: key,
         Body: body,
-        ContentType: contentType
+        ContentType: contentType,
+        ...(options?.metadata ? { Metadata: options.metadata } : {})
       })
     );
   }

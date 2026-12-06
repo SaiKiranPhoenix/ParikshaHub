@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Request, Response } from 'express';
+import express, { type Request, type Response } from 'express';
 import { verifyEd25519Jwt } from '@parikshahub/authz';
 import {
   Bulkhead,
@@ -172,6 +172,8 @@ export function buildApp(deps: GatewayDeps) {
   });
 
   registerRoutes((router) => {
+    router.use(express.raw({ type: 'application/octet-stream', limit: '20mb' }));
+
     // GW-16: Sampled PII-free access logging + slow-request detection (mounted on apiRouter before routes)
     router.use((req, res, next) => {
       res.on('finish', () => {
@@ -616,13 +618,23 @@ async function proxyRequest(
     ...(req.header('x-exam-cycle-id')
       ? { 'x-exam-cycle-id': req.header('x-exam-cycle-id') as string }
       : {}),
+    ...(req.header('x-offset') ? { 'x-offset': req.header('x-offset') as string } : {}),
+    ...(req.header('upload-offset')
+      ? { 'upload-offset': req.header('upload-offset') as string }
+      : {}),
+    ...(req.header('x-hub-id') ? { 'x-hub-id': req.header('x-hub-id') as string } : {}),
     ...(req.header('accept') ? { accept: req.header('accept') as string } : {}),
     ...(req.header('content-type') ? { 'content-type': req.header('content-type') as string } : {}),
     ...opts.extraHeaders
   };
 
   const hasBody = !['GET', 'HEAD'].includes(req.method.toUpperCase());
-  const body = hasBody && req.body !== undefined ? JSON.stringify(req.body) : undefined;
+  const body =
+    !hasBody || req.body === undefined
+      ? undefined
+      : Buffer.isBuffer(req.body)
+        ? new Uint8Array(req.body)
+        : JSON.stringify(req.body);
   const maxAttempts = req.method.toUpperCase() === 'GET' ? 2 : 1;
 
   let lastErr: unknown;
@@ -683,13 +695,20 @@ async function proxyRequest(
 
       res.status(upstreamRes.status);
       if (ct) res.setHeader('content-type', ct);
-      const replay = upstreamRes.headers.get('x-idempotent-replay');
-      if (replay) res.setHeader('x-idempotent-replay', replay);
-      const projectedAt = upstreamRes.headers.get('x-parikshahub-projected-at');
-      if (projectedAt) res.setHeader('x-parikshahub-projected-at', projectedAt);
+      for (const hName of [
+        'x-idempotent-replay',
+        'x-parikshahub-projected-at',
+        'upload-offset',
+        'upload-length',
+        'retry-after',
+        'content-disposition'
+      ]) {
+        const hv = upstreamRes.headers.get(hName);
+        if (hv) res.setHeader(hName, hv);
+      }
 
-      const text = await upstreamRes.text();
-      res.send(text);
+      const rawResp = Buffer.from(await upstreamRes.arrayBuffer());
+      res.send(rawResp);
       return;
     } catch (err) {
       lastErr = err;
